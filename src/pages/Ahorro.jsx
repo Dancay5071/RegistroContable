@@ -447,8 +447,8 @@ export default function Ahorro() {
           ))}
         </div>
 
-        <div className="principal p-4 rounded-4 shadow-sm border w-100 mb-4">
-          <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+        <div className="principal p-3 p-sm-4 rounded-4 shadow-sm border w-100 mb-4">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 border-bottom pb-2">
             <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
               <i className="bi bi-tags text-warning"></i> Metas y Categorías Activas
             </h5>
@@ -539,7 +539,7 @@ export default function Ahorro() {
         {loading && <Loader />}
 
         {!loading && tablaAhorros && (
-          <div className="principal table-responsive w-100 p-4 rounded-4 shadow-sm border mb-4">
+          <div className="principal table-responsive w-100 p-3 p-sm-4 rounded-4 shadow-sm border mb-4">
             <h5 className="h6 text-muted text-uppercase fw-bold mb-3 tracking-wider d-flex align-items-center gap-2">
               <i className="bi bi-calendar3 text-primary"></i> Evolución Mensual de Ahorros — {anio}
             </h5>
@@ -566,12 +566,12 @@ export default function Ahorro() {
           </div>
         )}
 
-        <div className="principal p-4 rounded-4 shadow-sm border w-100">
-          <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+        <div className="principal p-3 p-sm-4 rounded-4 shadow-sm border w-100">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 border-bottom pb-2">
             <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
               <i className="bi bi-clock-history text-secondary"></i> Historial Reciente de Ahorro
             </h5>
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 align-self-end align-self-sm-auto">
               <span className="badge px-3 py-1 rounded-pill small badge-warning-pastel" style={{ backgroundColor: "#fef0cd", color: "#854d0e" }}>
                 {historialFiltrado.length} registros
               </span>
@@ -604,48 +604,48 @@ export default function Ahorro() {
                 return (
                   <div 
                     key={h.id || idx}
-                    className="list-group-item d-flex align-items-center justify-content-between px-0 py-2 border-bottom"
+                    className="list-group-item d-flex align-items-center justify-content-between px-0 py-2 border-bottom gap-2"
                     style={{ backgroundColor: "transparent" }}
                   >
-                    <div className="d-flex align-items-center gap-3">
+                    <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
                       <div 
-                        className="rounded-circle d-flex align-items-center justify-content-center"
+                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{ width: "36px", height: "36px", backgroundColor: cat.bg, color: cat.color }}
                       >
                         <i className={`bi ${cat.icon}`}></i>
                       </div>
-                      <div>
-                        <div className="fw-semibold text-dark small">{h.descripcion}</div>
-                        <div className="d-flex align-items-center gap-2">
+                      <div className="min-w-0 flex-grow-1">
+                        <div className="fw-semibold text-dark small text-truncate">{h.descripcion || cat.nombre}</div>
+                        <div className="d-flex align-items-center gap-1 gap-sm-2 flex-wrap">
                           <span 
-                            className="badge px-2 py-0 rounded-pill small"
-                            style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}`, fontSize: "0.7rem" }}
+                            className="badge px-2 py-0 rounded-pill small text-truncate"
+                            style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}`, fontSize: "0.68rem", maxWidth: "120px" }}
                           >
                             {cat.nombre}
                           </span>
-                          <span className="badge border small" style={{ backgroundColor: "var(--bg-card-alt)", color: "var(--text-main)", fontSize: "0.68rem" }}>
+                          <span className="badge border small" style={{ backgroundColor: "var(--bg-card-alt)", color: "var(--text-main)", fontSize: "0.65rem" }}>
                             {moneda}
                           </span>
-                          <span className="text-muted small" style={{ fontSize: "0.75rem" }}>
+                          <span className="text-muted small text-nowrap" style={{ fontSize: "0.72rem" }}>
                             {h.mes} {h.anio}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="d-flex align-items-center gap-3">
-                      <div className={`fw-bold ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""}`}>
+                    <div className="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0 ms-auto text-end">
+                      <div className={`fw-bold small ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""} text-nowrap`} style={{ fontSize: "0.92rem" }}>
                         {maskAmount(`${esExtraccion ? "-" : "+"}${formatoMoneda(h.monto, moneda)}`)}
                       </div>
                       <button
                         type="button"
-                        className="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
-                        style={{ width: "32px", height: "32px" }}
+                        className="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center p-0 flex-shrink-0"
+                        style={{ width: "30px", height: "30px" }}
                         onClick={() => handleOpenEdit(h)}
                         title="Editar movimiento de ahorro"
                         aria-label={`Editar ahorro ${h.descripcion || h.categoria || 'Ahorro'} por ${formatoMoneda(h.monto, moneda)}`}
                       >
-                        <i className="bi bi-pencil" style={{ fontSize: "0.82rem" }}></i>
+                        <i className="bi bi-pencil" style={{ fontSize: "0.8rem" }}></i>
                       </button>
                     </div>
                   </div>
