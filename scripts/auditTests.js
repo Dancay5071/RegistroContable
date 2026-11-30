@@ -59,8 +59,17 @@ import {
   getDemoAllTransacciones, 
   getDemoGastos, 
   getDemoIngresos, 
-  getDemoAhorrosPorMes 
+  getDemoAhorrosPorMes,
+  setDemoSubscription
 } from "../src/services/demoData.js";
+import { 
+  SPONSORS_CATALOG, 
+  getRandomSponsor, 
+  getSponsorById 
+} from "../src/services/sponsorshipService.js";
+import { 
+  calculateSubscription 
+} from "../src/services/dbService.js";
 
 let passed = 0;
 let failed = 0;
@@ -197,6 +206,24 @@ try {
 
   const allDemo = getDemoAllTransacciones();
   assert(allDemo.length > 20, "getDemoAllTransacciones: histórico completo con más de 20 movimientos");
+
+  assert(SPONSORS_CATALOG.length >= 3, "sponsorshipService: catálogo con al menos 3 patrocinadores");
+  assert(SPONSORS_CATALOG.every(s => s.id && s.title && s.description && s.ctaText), "sponsorshipService: integridad de campos requeridos");
+  assert(!!getRandomSponsor().id, "sponsorshipService: getRandomSponsor retorna sponsor válido");
+  assert(getSponsorById("fintrack_pro").isInternalPro === true, "sponsorshipService: fintrack_pro es anuncio interno");
+
+  const subPro = calculateSubscription({ status: "active" });
+  assert(subPro.hasAds === false, "calculateSubscription: Plan Pro no tiene publicidad");
+  assert(subPro.canWrite === true, "calculateSubscription: Plan Pro puede escribir");
+
+  const subExpired = calculateSubscription({ status: "expired" });
+  assert(subExpired.hasAds === true, "calculateSubscription: Plan Vencido/Free activa anuncios");
+  assert(subExpired.canWrite === true, "calculateSubscription: Plan Vencido/Free puede registrar movimientos");
+  assert(subExpired.badgeText === "Plan Gratuito", "calculateSubscription: Badge correcto para Plan Gratuito");
+
+  const demoFree = setDemoSubscription("free_ads");
+  assert(demoFree.hasAds === true, "setDemoSubscription: modo free_ads activa publicidad");
+  assert(demoFree.canWrite === true, "setDemoSubscription: modo free_ads permite escribir");
 
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed}`);

@@ -14,6 +14,7 @@ import { getCategoriaGasto, getCategoriaIngreso } from "../utils/categories";
 import { useToast } from "../context/ToastContext";
 import ExpenseCategoryChart from "../components/charts/ExpenseCategoryChart";
 import MonthlyComparisonChart from "../components/charts/MonthlyComparisonChart";
+import SponsorBanner from "../components/SponsorBanner";
 import FinTrackLogo from "../components/FinTrackLogo";
 
 export default function Home() {
@@ -357,6 +358,8 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          <SponsorBanner placement="dashboard" />
 
           <div className="principal p-3 p-md-4 rounded-4 shadow-sm border mb-4">
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">

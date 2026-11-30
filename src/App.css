@@ -2311,5 +2311,33 @@ html, body, .app-wrapper {
   }
 }
 
+.sponsor-banner-card {
+  background: var(--bg-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sponsor-banner-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="dark"] .sponsor-banner-card {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .sponsor-title {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .sponsor-desc {
+  color: #94a3b8 !important;
+}
+
+.sponsor-ad-remover-btn:hover {
+  color: var(--bs-warning) !important;
+  text-decoration: underline !important;
+}
+
 
 

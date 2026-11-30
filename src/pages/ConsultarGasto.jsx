@@ -23,6 +23,7 @@ import { MESES, formatoMoneda, formatoFechaVencimiento, getDiasRestantes } from 
 import { CATEGORIAS_GASTO, getCategoriaGasto } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
+import SponsorBanner from "../components/SponsorBanner";
 import { exportGastosToCSV, printFinancialReport } from "../utils/exportUtils";
 
 export default function ConsultarGasto() {
@@ -517,6 +518,8 @@ export default function ConsultarGasto() {
                   </tfoot>
                 </table>
               </div>
+
+              <SponsorBanner placement="table" />
             </div>
           )}
         </div>

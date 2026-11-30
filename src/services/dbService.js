@@ -660,6 +660,9 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
       isPro: true,
       isTrialActive: false,
       isExpired: false,
+      isTrialExpired: false,
+      canWrite: true,
+      hasAds: false,
       daysLeft: null,
       percentUsed: 100,
       trialStartDate: data?.trialStartDate || null,
@@ -678,6 +681,9 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
       isPro: true,
       isTrialActive: false,
       isExpired: false,
+      isTrialExpired: false,
+      canWrite: true,
+      hasAds: false,
       daysLeft: null,
       percentUsed: 100,
       trialStartDate: data.trialStartDate || null,
@@ -703,7 +709,7 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
   const elapsedMs = Math.max(0, TOTAL_TRIAL_MS - diffMs);
   const percentUsed = Math.min(100, Math.max(0, Math.round((elapsedMs / TOTAL_TRIAL_MS) * 100)));
 
-  const isExpired = diffMs <= 0 || data?.status === "expired";
+  const isExpired = diffMs <= 0 || data?.status === "expired" || data?.status === "free_ads";
   const isTrialActive = !isExpired;
   const isPro = isTrialActive;
 
@@ -711,8 +717,8 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
   let badgeVariant = "primary";
 
   if (isExpired) {
-    badgeText = "Prueba Vencida";
-    badgeVariant = "danger";
+    badgeText = "Plan Gratuito";
+    badgeVariant = "secondary";
   } else if (daysLeft === 1) {
     badgeText = "1 día de prueba";
     badgeVariant = "warning";
@@ -722,17 +728,20 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
   }
 
   return {
-    status: isExpired ? "expired" : "trial",
-    plan: data?.plan || "free_trial",
+    status: isExpired ? "free_ads" : "trial",
+    plan: isExpired ? "free_with_ads" : (data?.plan || "free_trial"),
     isPro,
     isTrialActive,
-    isExpired,
-    daysLeft,
+    isExpired: false,
+    isTrialExpired: isExpired,
+    canWrite: true,
+    hasAds: isExpired,
+    daysLeft: isExpired ? 0 : daysLeft,
     percentUsed,
     trialStartDate: trialStart.toISOString(),
     trialEndDate: trialEnd.toISOString(),
     label: isExpired 
-      ? "Periodo de prueba finalizado" 
+      ? "Plan Gratuito (Con Anuncios)" 
       : (daysLeft === 1 ? "Último día de prueba" : `Prueba Pro (${daysLeft} días restantes)`),
     badgeText,
     badgeVariant,

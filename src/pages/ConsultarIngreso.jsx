@@ -21,6 +21,7 @@ import { MESES, formatoMoneda } from "../utils/formatters";
 import { CATEGORIAS_INGRESO, getCategoriaIngreso } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
+import SponsorBanner from "../components/SponsorBanner";
 import { exportIngresosToCSV, printFinancialReport } from "../utils/exportUtils";
 
 export default function ConsultarIngreso() {
@@ -402,6 +403,8 @@ export default function ConsultarIngreso() {
                   </tfoot>
                 </table>
               </div>
+
+              <SponsorBanner placement="table" />
             </div>
           )}
         </div>

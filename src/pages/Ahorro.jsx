@@ -21,6 +21,7 @@ import { logActivity } from "../services/auditService";
 import { MONEDAS, formatoMoneda, formatoNumber, getMonedaInfo } from "../utils/formatters";
 import { CATEGORIAS_AHORRO, getCategoriaAhorro } from "../utils/categories";
 import Loader from "../components/Loader";
+import SponsorBanner from "../components/SponsorBanner";
 import { exportAhorrosToCSV } from "../utils/exportUtils";
 import { useDolar } from "../hooks/useDolar";
 import { useSubscription } from "../context/SubscriptionContext";
@@ -654,6 +655,7 @@ export default function Ahorro() {
           )}
         </div>
 
+        <SponsorBanner placement="bottom" />
       </div>
 
       {editModalOpen && editingItem && (

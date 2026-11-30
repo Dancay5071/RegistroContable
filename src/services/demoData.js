@@ -766,6 +766,9 @@ export function getDemoSubscription() {
     isPro: true,
     isTrialActive: true,
     isExpired: false,
+    isTrialExpired: false,
+    canWrite: true,
+    hasAds: false,
     daysLeft: 45,
     percentUsed: 25,
     trialStartDate: trialStart.toISOString(),
@@ -790,6 +793,9 @@ export function setDemoSubscription(mode = "trial_45") {
       isPro: true,
       isTrialActive: false,
       isExpired: false,
+      isTrialExpired: false,
+      canWrite: true,
+      hasAds: false,
       daysLeft: null,
       percentUsed: 100,
       trialStartDate: null,
@@ -807,6 +813,9 @@ export function setDemoSubscription(mode = "trial_45") {
       isPro: true,
       isTrialActive: true,
       isExpired: false,
+      isTrialExpired: false,
+      canWrite: true,
+      hasAds: false,
       daysLeft: 5,
       percentUsed: 92,
       trialStartDate: trialStart.toISOString(),
@@ -815,22 +824,25 @@ export function setDemoSubscription(mode = "trial_45") {
       badgeText: "5 días de prueba",
       badgeVariant: "warning"
     };
-  } else if (mode === "expired") {
+  } else if (mode === "expired" || mode === "free_ads") {
     const trialStart = new Date(now.getTime() - 62 * 24 * 60 * 60 * 1000);
     const trialEnd = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
     updated = {
-      status: "expired",
-      plan: "free_trial",
+      status: "free_ads",
+      plan: "free_with_ads",
       isPro: false,
       isTrialActive: false,
-      isExpired: true,
+      isExpired: false,
+      isTrialExpired: true,
+      canWrite: true,
+      hasAds: true,
       daysLeft: 0,
       percentUsed: 100,
       trialStartDate: trialStart.toISOString(),
       trialEndDate: trialEnd.toISOString(),
-      label: "Periodo de prueba finalizado",
-      badgeText: "Prueba Vencida",
-      badgeVariant: "danger"
+      label: "Plan Gratuito (Con Anuncios)",
+      badgeText: "Plan Gratuito",
+      badgeVariant: "secondary"
     };
   } else {
     const trialStart = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000);
@@ -841,6 +853,9 @@ export function setDemoSubscription(mode = "trial_45") {
       isPro: true,
       isTrialActive: true,
       isExpired: false,
+      isTrialExpired: false,
+      canWrite: true,
+      hasAds: false,
       daysLeft: 45,
       percentUsed: 25,
       trialStartDate: trialStart.toISOString(),

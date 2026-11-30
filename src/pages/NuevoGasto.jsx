@@ -11,6 +11,7 @@ import { MESES, MONEDAS, formatoMoneda, sanitizeTextInput, getFechaHoyISO, forma
 import { CATEGORIAS_GASTO } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
+import SponsorBanner from "../components/SponsorBanner";
 
 export default function NuevoGasto() {
   const { user, isDemo } = useAuth();
@@ -32,30 +33,6 @@ export default function NuevoGasto() {
   useEffect(() => {
     setMoneda(monedaPrincipal || "ARS");
   }, [monedaPrincipal]);
-
-  if (subscription?.isExpired) {
-    return (
-      <div className="fade-in container my-4 d-flex justify-content-center">
-        <div className="principal text-center p-5 rounded-4 shadow-sm border" style={{ maxWidth: "560px" }}>
-          <div className="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-3 subscription-icon-wrapper">
-            <i className="bi bi-shield-lock-fill text-warning fs-1"></i>
-          </div>
-          <h4 className="fw-bold mb-2">Modo solo lectura activo</h4>
-          <p className="text-muted small mb-4">
-            Tu periodo de prueba de 60 días ha concluido. Todos tus datos y reportes históricos continúan disponibles para consulta o descarga. Suscríbete para registrar nuevos gastos.
-          </p>
-          <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-            <button className="btn btn-warning text-dark px-4 py-2 fw-semibold shadow-sm" onClick={openSubscriptionModal}>
-              <i className="bi bi-stars me-1"></i> Activar FinTrack Pro
-            </button>
-            <Link to="/gastos/consultar" className="btn btn-outline-secondary px-4 py-2 fw-semibold">
-              <i className="bi bi-arrow-down-circle me-1"></i> Ver mis gastos
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const addQuickAmount = (val) => {
     const current = parseFloat(monto) || 0;
@@ -318,6 +295,10 @@ export default function NuevoGasto() {
             )}
           </button>
         </form>
+      </div>
+
+      <div style={{ maxWidth: "560px", width: "100%" }}>
+        <SponsorBanner placement="bottom" />
       </div>
 
       {loading && <Loader message="Guardando gasto..." />}

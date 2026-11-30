@@ -93,6 +93,8 @@ export default function SubscriptionModal() {
   };
 
   const isExpired = subscription?.isExpired;
+  const hasAds = subscription?.hasAds;
+  const isFreeAds = subscription?.status === "free_ads" || hasAds;
   const isTrial = subscription?.status === "trial";
   const isActive = subscription?.status === "active";
   const daysLeft = subscription?.daysLeft ?? 60;
@@ -155,13 +157,13 @@ export default function SubscriptionModal() {
           </p>
         </div>
 
-        <div className={`p-3 rounded-4 mb-4 border ${isExpired ? 'subscription-status-expired' : (isActive ? 'subscription-status-active' : 'subscription-status-trial')}`}>
+        <div className={`p-3 rounded-4 mb-4 border ${isFreeAds ? 'subscription-status-expired' : (isActive ? 'subscription-status-active' : 'subscription-status-trial')}`}>
           <div className="d-flex align-items-center justify-content-between mb-2">
             <div className="d-flex align-items-center gap-2">
-              <i className={`bi ${isExpired ? 'bi-exclamation-triangle-fill text-danger' : (isActive ? 'bi-patch-check-fill text-success' : 'bi-clock-history text-primary')} fs-5`}></i>
+              <i className={`bi ${isFreeAds ? 'bi-megaphone-fill text-warning' : (isExpired ? 'bi-exclamation-triangle-fill text-danger' : (isActive ? 'bi-patch-check-fill text-success' : 'bi-clock-history text-primary'))} fs-5`}></i>
               <span className="fw-bold small">{subscription?.label || "Estado de Suscripción"}</span>
             </div>
-            <span className={`badge rounded-pill ${isExpired ? 'bg-danger text-white' : (isActive ? 'bg-success text-white' : (daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white'))}`}>
+            <span className={`badge rounded-pill ${isFreeAds ? 'bg-secondary text-white' : (isExpired ? 'bg-danger text-white' : (isActive ? 'bg-success text-white' : (daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white')))}`}>
               {subscription?.badgeText}
             </span>
           </div>
@@ -181,7 +183,13 @@ export default function SubscriptionModal() {
             </div>
           )}
 
-          {isExpired && (
+          {isFreeAds && (
+            <p className="small text-muted mb-0 mt-1">
+              Estás en el <strong>Plan Gratuito con anuncios</strong>. Puedes continuar registrando tus movimientos y consultando saldos libremente. Suscríbete a FinTrack Pro para navegar 100% sin publicidad y desbloquear el Power BI & Analytics Hub.
+            </p>
+          )}
+
+          {isExpired && !isFreeAds && (
             <p className="small text-danger mb-0 mt-1">
               Tu periodo de prueba ha expirado. Tus datos continúan seguros y accesibles para consulta o descarga. Activa un plan para habilitar la carga de nuevos movimientos.
             </p>
@@ -196,26 +204,26 @@ export default function SubscriptionModal() {
           {isDemo && (
             <div className="mt-3 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
               <span className="small text-muted" style={{ fontSize: "0.75rem" }}>
-                <i className="bi bi-gear me-1"></i> Simulador de prueba (Modo Demo):
+                <i className="bi bi-gear me-1"></i> Simulador de planes (Modo Demo):
               </span>
               <div className="btn-group btn-group-sm">
                 <button 
-                  className={`btn btn-xs ${daysLeft === 45 ? 'btn-primary' : 'btn-outline-secondary'}`}
+                  className={`btn btn-xs ${daysLeft === 45 && isTrial ? 'btn-primary' : 'btn-outline-secondary'}`}
                   onClick={() => changeDemoSubscriptionMode("trial_45")}
                 >
                   45 días
                 </button>
                 <button 
-                  className={`btn btn-xs ${daysLeft === 5 ? 'btn-warning' : 'btn-outline-secondary'}`}
+                  className={`btn btn-xs ${daysLeft === 5 && isTrial ? 'btn-warning' : 'btn-outline-secondary'}`}
                   onClick={() => changeDemoSubscriptionMode("expiring_5")}
                 >
                   5 días
                 </button>
                 <button 
-                  className={`btn btn-xs ${isExpired ? 'btn-danger' : 'btn-outline-secondary'}`}
-                  onClick={() => changeDemoSubscriptionMode("expired")}
+                  className={`btn btn-xs ${isFreeAds ? 'btn-secondary text-white' : 'btn-outline-secondary'}`}
+                  onClick={() => changeDemoSubscriptionMode("free_ads")}
                 >
-                  Vencido
+                  Gratis (Ads)
                 </button>
                 <button 
                   className={`btn btn-xs ${isActive ? 'btn-success' : 'btn-outline-secondary'}`}

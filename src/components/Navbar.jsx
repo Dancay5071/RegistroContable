@@ -208,7 +208,7 @@ export default function Navbar() {
                 onClick={openSubscriptionModal}
                 title="Estado de tu cuenta FinTrack (Clic para ver planes)"
               >
-                <i className={`bi ${subscription.isExpired ? 'bi-exclamation-triangle-fill text-danger' : (subscription.status === 'active' ? 'bi-patch-check-fill text-success' : 'bi-clock-history text-primary')}`}></i>
+                <i className={`bi ${subscription.hasAds ? 'bi-megaphone text-secondary' : (subscription.isExpired ? 'bi-exclamation-triangle-fill text-danger' : (subscription.status === 'active' ? 'bi-patch-check-fill text-success' : 'bi-clock-history text-primary'))}`}></i>
                 <span className="subscription-badge-text fw-semibold small">{subscription.badgeText}</span>
               </button>
             )}
@@ -433,7 +433,7 @@ export default function Navbar() {
               <div className="subscription-drawer-card p-2 rounded-3 mb-2 border">
                 <div className="d-flex align-items-center justify-content-between mb-1">
                   <span className="fw-semibold small">{subscription.label}</span>
-                  <span className={`badge rounded-pill ${subscription.isExpired ? 'bg-danger text-white' : (subscription.status === 'active' ? 'bg-success text-white' : (subscription.daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white'))}`} style={{ fontSize: "0.72rem" }}>
+                  <span className={`badge rounded-pill ${subscription.hasAds ? 'bg-secondary text-white' : (subscription.isExpired ? 'bg-danger text-white' : (subscription.status === 'active' ? 'bg-success text-white' : (subscription.daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white')))}`} style={{ fontSize: "0.72rem" }}>
                     {subscription.badgeText}
                   </span>
                 </div>
