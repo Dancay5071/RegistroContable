@@ -166,7 +166,12 @@ export default function Home() {
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
               <h1 className="h4 fw-bold text-dark mb-1">
-                {user?.displayName ? `Hola, ${user.displayName.split(" ")[0]}` : "Panel Financiero"}
+                {user?.displayName ? `Hola, ${user.displayName.split(" ")[0]}` : (
+                  user?.email ? (() => {
+                    const raw = user.email.split("@")[0].split(".")[0].replace(/[0-9]/g, "");
+                    return raw ? `Hola, ${raw.charAt(0).toUpperCase() + raw.slice(1)}` : "Panel Financiero";
+                  })() : (isDemo ? "Hola, Daniela" : "Panel Financiero")
+                )}
               </h1>
               <p className="text-muted small mb-0">Resumen de tus saldos y actividad mensual</p>
             </div>

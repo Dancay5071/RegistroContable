@@ -78,7 +78,15 @@ export default function Navbar() {
   };
 
   const nombreUsuario = user?.displayName || (isDemo ? "Daniela" : (user?.email?.split("@")[0] || "Usuario"));
-  const inicial = nombreUsuario.charAt(0).toUpperCase();
+  const nombreCorto = user?.displayName 
+    ? user.displayName.split(" ")[0] 
+    : (user?.email 
+        ? (() => {
+            const raw = user.email.split("@")[0].split(".")[0].replace(/[0-9]/g, "");
+            return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : user.email.split("@")[0];
+          })() 
+        : (isDemo ? "Daniela" : "Usuario"));
+  const inicial = nombreCorto.charAt(0).toUpperCase();
   const userPhoto = !isDemo ? user?.photoURL : null;
   const alertasCount = (vencidos?.length || 0) + (porVencer?.length || 0);
   const hasVencidos = (vencidos?.length || 0) > 0;
@@ -170,32 +178,37 @@ export default function Navbar() {
         <div className={`collapse navbar-collapse ${isOpen ? "show" : ""}`} id="navbarSupportedContent">
           <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
             <li className="nav-item">
-              <NavLink className="nav-link" to="/gastos/consultar" onClick={closeMenu}>
-                <i className="bi bi-arrow-down-circle text-danger me-1"></i> Gastos
+              <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/gastos/consultar" onClick={closeMenu}>
+                <i className="bi bi-arrow-down-circle text-danger me-1"></i>
+                <span>Gastos</span>
               </NavLink>
             </li>
 
             <li className="nav-item">
-              <NavLink className="nav-link" to="/ingresos/consultar" onClick={closeMenu}>
-                <i className="bi bi-arrow-up-circle text-success me-1"></i> Ingresos
+              <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/ingresos/consultar" onClick={closeMenu}>
+                <i className="bi bi-arrow-up-circle text-success me-1"></i>
+                <span>Ingresos</span>
               </NavLink>
             </li>
 
             <li className="nav-item">
-              <NavLink className="nav-link" to="/ahorros" onClick={closeMenu}>
-                <i className="bi bi-piggy-bank me-1 text-warning"></i> Ahorros
+              <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/ahorros" onClick={closeMenu}>
+                <i className="bi bi-piggy-bank me-1 text-warning"></i>
+                <span>Ahorros</span>
               </NavLink>
             </li>
 
             <li className="nav-item">
-              <NavLink className="nav-link" to="/resumen" onClick={closeMenu}>
-                <i className="bi bi-bar-chart-line me-1 text-primary"></i> Resumen
+              <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/resumen" onClick={closeMenu}>
+                <i className="bi bi-bar-chart-line me-1 text-primary"></i>
+                <span>Resumen</span>
               </NavLink>
             </li>
 
             <li className="nav-item">
-              <NavLink className="nav-link" to="/calendario" onClick={closeMenu}>
-                <i className="bi bi-calendar3 me-1 text-info"></i> Calendario
+              <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/calendario" onClick={closeMenu}>
+                <i className="bi bi-calendar3 me-1 text-info"></i>
+                <span>Calendario</span>
               </NavLink>
             </li>
           </ul>
@@ -203,13 +216,13 @@ export default function Navbar() {
           <div className="d-none d-lg-flex align-items-center gap-2 ms-lg-3">
             {subscription && (
               <button
-                className={`btn btn-subscription-badge d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm subscription-${subscription.badgeVariant}`}
+                className={`btn btn-subscription-badge text-nowrap d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm subscription-${subscription.badgeVariant}`}
                 type="button"
                 onClick={openSubscriptionModal}
                 title="Estado de tu cuenta FinTrack (Clic para ver planes)"
               >
                 <i className={`bi ${subscription.hasAds ? 'bi-megaphone text-secondary' : (subscription.isExpired ? 'bi-exclamation-triangle-fill text-danger' : (subscription.status === 'active' ? 'bi-patch-check-fill text-success' : 'bi-clock-history text-primary'))}`}></i>
-                <span className="subscription-badge-text fw-semibold small">{subscription.badgeText}</span>
+                <span className="subscription-badge-text text-nowrap fw-semibold small">{subscription.badgeText}</span>
               </button>
             )}
 
@@ -240,7 +253,7 @@ export default function Navbar() {
 
             <div className="position-relative" ref={userMenuRef}>
               <button
-                className="btn btn-user-profile d-flex align-items-center gap-2 rounded-pill px-2 py-1 shadow-sm"
+                className="btn btn-user-profile d-flex align-items-center gap-2 rounded-pill px-2 py-1 shadow-sm text-nowrap"
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 title="Opciones de cuenta y personalización"
@@ -251,7 +264,7 @@ export default function Navbar() {
                 {userPhoto && !imgError ? (
                   <img 
                     src={userPhoto} 
-                    alt={nombreUsuario} 
+                    alt={nombreCorto} 
                     referrerPolicy="no-referrer"
                     className="user-avatar-img"
                     onError={() => setImgError(true)}
@@ -259,7 +272,7 @@ export default function Navbar() {
                 ) : (
                   <span className="user-avatar-badge">{inicial}</span>
                 )}
-                <span className="user-name-text fw-semibold small">{nombreUsuario}</span>
+                <span className="user-name-text fw-semibold small text-truncate" style={{ maxWidth: "110px" }}>{nombreCorto}</span>
                 <i className="bi bi-chevron-down text-muted" style={{ fontSize: "0.75rem" }}></i>
               </button>
 

@@ -824,10 +824,13 @@ body {
 .nav-link {
   color: #334155 !important;
   font-weight: 600;
-  font-size: 0.95rem;
-  padding: 0.5rem 0.85rem !important;
+  font-size: 0.92rem;
+  padding: 0.45rem 0.65rem !important;
   border-radius: 8px;
   transition: all 0.2s ease;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
 }
 
 .nav-link:hover, 
@@ -2041,6 +2044,11 @@ footer {
   transition: all 0.2s ease;
   cursor: pointer;
   border-width: 1px;
+  white-space: nowrap !important;
+}
+
+.subscription-badge-text {
+  white-space: nowrap !important;
 }
 
 .btn-subscription-badge:hover {
