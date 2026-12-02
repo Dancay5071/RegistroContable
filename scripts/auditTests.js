@@ -70,7 +70,10 @@ import {
 import { 
   SPONSORS_CATALOG, 
   getRandomSponsor, 
-  getSponsorById 
+  getSponsorById,
+  isValidReferralUrl,
+  getActiveSponsors,
+  resolveSponsorLink
 } from "../src/services/sponsorshipService.js";
 import { 
   calculateSubscription 
@@ -212,10 +215,22 @@ try {
   const allDemo = getDemoAllTransacciones();
   assert(allDemo.length > 20, "getDemoAllTransacciones: histórico completo con más de 20 movimientos");
 
-  assert(SPONSORS_CATALOG.length >= 3, "sponsorshipService: catálogo con al menos 3 patrocinadores");
+  assert(SPONSORS_CATALOG.length >= 6, "sponsorshipService: catálogo con FinTrack Pro y campañas FinTech");
   assert(SPONSORS_CATALOG.every(s => s.id && s.title && s.description && s.ctaText), "sponsorshipService: integridad de campos requeridos");
   assert(!!getRandomSponsor().id, "sponsorshipService: getRandomSponsor retorna sponsor válido");
   assert(getSponsorById("fintrack_pro").isInternalPro === true, "sponsorshipService: fintrack_pro es anuncio interno");
+  assert(isValidReferralUrl("https://mpago.la/abc123") === true, "isValidReferralUrl: acepta URL HTTPS válida");
+  assert(isValidReferralUrl("http://mpago.la/abc123") === false, "isValidReferralUrl: rechaza HTTP inseguro");
+  assert(isValidReferralUrl("javascript:alert(1)") === false, "isValidReferralUrl: rechaza protocolo javascript");
+  assert(isValidReferralUrl("https://ejemplo.fintech/ref") === false, "isValidReferralUrl: rechaza dominio de ejemplo");
+  assert(getActiveSponsors({}).length === 1 && getActiveSponsors({})[0].id === "fintrack_pro", "getActiveSponsors: sin links configurados solo muestra FinTrack Pro");
+  const activeWithRefs = getActiveSponsors({
+    mercadopago: { link: "https://mpago.la/testref", enabled: true },
+    lemon_cash: { link: "https://lemon.me/testref", enabled: true },
+    belo: { link: "https://ejemplo.invalido/test", enabled: true }
+  });
+  assert(activeWithRefs.length === 3, "getActiveSponsors: activa solo campañas con URL HTTPS real (excluye ejemplo)");
+  assert(resolveSponsorLink(SPONSORS_CATALOG.find(s => s.id === "mercadopago"), { mercadopago: "https://mpago.la/real" }) === "https://mpago.la/real", "resolveSponsorLink: resuelve enlace override correctamente");
 
   const subPro = calculateSubscription({ status: "active" });
   assert(subPro.hasAds === false, "calculateSubscription: Plan Pro no tiene publicidad");

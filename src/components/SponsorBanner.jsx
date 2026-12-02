@@ -1,16 +1,44 @@
 import React, { useState, useEffect } from "react";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useAuth } from "../context/AuthContext";
-import { getRandomSponsor, logSponsorClick } from "../services/sponsorshipService";
+import {
+  getRandomSponsor,
+  getCachedAffiliateOverrides,
+  loadAffiliateOverrides,
+  logSponsorClick
+} from "../services/sponsorshipService";
 
 export default function SponsorBanner({ placement = "dashboard", currentSponsorId = null }) {
   const { subscription, openSubscriptionModal } = useSubscription();
   const { user, isDemo } = useAuth();
-  const [sponsor, setSponsor] = useState(null);
+  const [sponsor, setSponsor] = useState(() =>
+    getRandomSponsor(currentSponsorId, getCachedAffiliateOverrides(isDemo))
+  );
 
   useEffect(() => {
-    setSponsor(getRandomSponsor(currentSponsorId));
-  }, [currentSponsorId]);
+    let mounted = true;
+
+    const refreshSponsor = async (force = false) => {
+      const overrides = await loadAffiliateOverrides(isDemo, force);
+      if (mounted) {
+        setSponsor(getRandomSponsor(currentSponsorId, overrides));
+      }
+    };
+
+    refreshSponsor(false);
+
+    const handleUpdated = (e) => {
+      if (mounted) {
+        setSponsor(getRandomSponsor(currentSponsorId, e?.detail || getCachedAffiliateOverrides(isDemo)));
+      }
+    };
+
+    window.addEventListener("fintrack:affiliatesUpdated", handleUpdated);
+    return () => {
+      mounted = false;
+      window.removeEventListener("fintrack:affiliatesUpdated", handleUpdated);
+    };
+  }, [currentSponsorId, isDemo]);
 
   if (!subscription || subscription.isPro || !subscription.hasAds) {
     return null;
@@ -29,11 +57,18 @@ export default function SponsorBanner({ placement = "dashboard", currentSponsorI
 
   return (
     <div className={`sponsor-banner-card sponsor-${placement} p-3 rounded-4 border shadow-sm my-3 position-relative`}>
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <span className={`badge bg-${sponsor.badgeVariant} bg-opacity-10 text-${sponsor.badgeVariant} px-2 py-1 rounded-pill small fw-semibold d-inline-flex align-items-center gap-1`}>
-          <i className="bi bi-megaphone-fill" style={{ fontSize: "0.75rem" }}></i>
-          <span>{sponsor.badge}</span>
-        </span>
+      <div className="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-1">
+        <div className="d-flex align-items-center gap-2">
+          <span className={`badge bg-${sponsor.badgeVariant} bg-opacity-10 text-${sponsor.badgeVariant} px-2 py-1 rounded-pill small fw-semibold d-inline-flex align-items-center gap-1`}>
+            <i className="bi bi-megaphone-fill" style={{ fontSize: "0.75rem" }}></i>
+            <span>{sponsor.badge}</span>
+          </span>
+          {!sponsor.isInternalPro && (
+            <span className="text-muted" style={{ fontSize: "0.7rem" }}>
+              Enlace de referido verificado
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="btn btn-link text-muted p-0 text-decoration-none small d-inline-flex align-items-center gap-1 sponsor-ad-remover-btn"
@@ -67,7 +102,7 @@ export default function SponsorBanner({ placement = "dashboard", currentSponsorI
           onClick={handleCTA}
         >
           <span>{sponsor.ctaText}</span>
-          <i className="bi bi-arrow-right"></i>
+          <i className={`bi ${sponsor.isInternalPro ? "bi-arrow-right" : "bi-box-arrow-up-right"}`}></i>
         </button>
       </div>
     </div>

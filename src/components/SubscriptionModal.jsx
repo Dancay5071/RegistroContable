@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { createSubscriptionCheckout, cancelSubscriptionAutoRenew } from "../services/subscriptionService";
+import AffiliateAdminPanel from "./AffiliateAdminPanel";
 import FinTrackLogo from "./FinTrackLogo";
 
 export default function SubscriptionModal() {
@@ -235,6 +236,8 @@ export default function SubscriptionModal() {
             </div>
           )}
         </div>
+
+        {(subscription?.isAdmin || isDemo) && <AffiliateAdminPanel />}
 
         {isActive ? (
           <div>

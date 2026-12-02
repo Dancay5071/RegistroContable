@@ -34,7 +34,11 @@ service cloud.firestore {
     }
 
     function isValidCurrency(c) {
-      return c in ['ARS', 'USD', 'EUR'];
+      return c in ['ARS', 'USD', 'EUR', 'USDT', 'BRL', 'MXN', 'CLP', 'COP', 'PEN', 'UYU'];
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == 'daniela.cabrera5071@gmail.com';
     }
 
     function isValidTransactionType(t) {
@@ -99,6 +103,11 @@ service cloud.firestore {
       match /{document=**} {
         allow read, write: if isOwner(userId);
       }
+    }
+
+    match /appConfig/affiliates {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
     match /{document=**} {
