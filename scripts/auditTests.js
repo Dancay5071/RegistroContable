@@ -60,7 +60,12 @@ import {
   getDemoGastos, 
   getDemoIngresos, 
   getDemoAhorrosPorMes,
-  setDemoSubscription
+  setDemoSubscription,
+  addDemoAhorro,
+  addDemoExtraccion,
+  getDemoDetalleAhorros,
+  updateDemoAhorro,
+  deleteDemoAhorro
 } from "../src/services/demoData.js";
 import { 
   SPONSORS_CATALOG, 
@@ -224,6 +229,43 @@ try {
   const demoFree = setDemoSubscription("free_ads");
   assert(demoFree.hasAds === true, "setDemoSubscription: modo free_ads activa publicidad");
   assert(demoFree.canWrite === true, "setDemoSubscription: modo free_ads permite escribir");
+
+  const balAntes = { ...getDemoBalances() };
+  const gastosAntes = getDemoGastos("Diciembre", 2026).length;
+  addDemoAhorro("Diciembre", 2026, 50000, "ARS", "Emergencia", "Transferencia desde sueldo", true, 50000);
+  const balDespuesAporte = getDemoBalances();
+  assert(balDespuesAporte.montoActual === balAntes.montoActual - 50000, "addDemoAhorro con afectaSaldo: descuenta del Saldo Disponible");
+  assert(balDespuesAporte.totalAhorros === balAntes.totalAhorros + 50000, "addDemoAhorro con afectaSaldo: suma al Total Ahorrado");
+  assert(getDemoGastos("Diciembre", 2026).length === gastosAntes, "addDemoAhorro con afectaSaldo: no infla los gastos del mes");
+
+  const ahorroCreado = getDemoDetalleAhorros().find((a) => a.descripcion === "Transferencia desde sueldo");
+  assert(Boolean(ahorroCreado && ahorroCreado.afectaSaldo === true), "addDemoAhorro: guarda marca afectaSaldo");
+
+  updateDemoAhorro(ahorroCreado.id, {
+    descripcion: "Transferencia editada",
+    monto: 80000,
+    moneda: "ARS",
+    categoria: "Emergencia"
+  });
+  const balDespuesEdit = getDemoBalances();
+  assert(balDespuesEdit.montoActual === balAntes.montoActual - 80000, "updateDemoAhorro con afectaSaldo: reajusta Saldo Disponible al editar");
+  assert(balDespuesEdit.totalAhorros === balAntes.totalAhorros + 80000, "updateDemoAhorro con afectaSaldo: reajusta Total Ahorrado al editar");
+
+  deleteDemoAhorro(ahorroCreado.id);
+  const balDespuesDelete = getDemoBalances();
+  assert(balDespuesDelete.montoActual === balAntes.montoActual, "deleteDemoAhorro con afectaSaldo: reintegra Saldo Disponible al eliminar");
+  assert(balDespuesDelete.totalAhorros === balAntes.totalAhorros, "deleteDemoAhorro con afectaSaldo: revierte Total Ahorrado al eliminar");
+
+  addDemoExtraccion("Diciembre", 2026, 20000, "ARS", "Emergencia", "Retiro a saldo", true, 20000);
+  const balDespuesExt = getDemoBalances();
+  assert(balDespuesExt.montoActual === balAntes.montoActual + 20000, "addDemoExtraccion con afectaSaldo: suma al Saldo Disponible");
+  assert(balDespuesExt.totalAhorros === balAntes.totalAhorros - 20000, "addDemoExtraccion con afectaSaldo: descuenta del Total Ahorrado");
+
+  const balUsdAntes = { ...getDemoBalances() };
+  addDemoAhorro("Diciembre", 2026, 100, "USD", "Inversiones", "Compra USD desde saldo", true, 150000);
+  const balUsdDespues = getDemoBalances();
+  assert(balUsdDespues.totalAhorrosUSD === balUsdAntes.totalAhorrosUSD + 100, "addDemoAhorro USD con afectaSaldo: suma 100 USD a ahorros");
+  assert(balUsdDespues.montoActual === balUsdAntes.montoActual - 150000, "addDemoAhorro USD con afectaSaldo: descuenta equivalente en Saldo Disponible");
 
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed}`);

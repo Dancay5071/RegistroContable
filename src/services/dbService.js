@@ -319,18 +319,23 @@ export async function deleteIngresoUser(userId, id, { mes, anio, monto }) {
   });
 }
 
-export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "" }) {
+export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null }) {
   const clave = `${mes}_${anio}`;
   const transaccionesRef = collection(db, "users", userId, "transacciones");
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
+  const montoNum = Number(monto);
+  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+
   await addDoc(transaccionesRef, {
     tipo: "ahorro",
-    monto: Number(monto),
+    monto: montoNum,
     moneda,
     categoria,
     descripcion: descripcion.trim() || `Ahorro en ${categoria}`,
+    afectaSaldo: Boolean(afectaSaldo),
+    montoSaldoImpacto: impactoSaldo,
     mes,
     anio: Number(anio),
     claveMesAnio: clave,
@@ -339,34 +344,43 @@ export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = 
 
   const balanceUpdate = {};
   if (moneda === "USD") {
-    balanceUpdate.totalAhorrosUSD = increment(Number(monto));
+    balanceUpdate.totalAhorrosUSD = increment(montoNum);
   } else if (moneda === "EUR") {
-    balanceUpdate.totalAhorrosEUR = increment(Number(monto));
+    balanceUpdate.totalAhorrosEUR = increment(montoNum);
   } else {
-    balanceUpdate.totalAhorros = increment(Number(monto));
+    balanceUpdate.totalAhorros = increment(montoNum);
+  }
+
+  if (afectaSaldo && impactoSaldo > 0) {
+    balanceUpdate.montoActual = increment(-impactoSaldo);
   }
 
   await setDoc(balancesRef, balanceUpdate, { merge: true });
 
   if (moneda === "ARS") {
     await setDoc(resumenRef, {
-      totalAhorros: increment(Number(monto))
+      totalAhorros: increment(montoNum)
     }, { merge: true });
   }
 }
 
-export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "" }) {
+export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null }) {
   const clave = `${mes}_${anio}`;
   const transaccionesRef = collection(db, "users", userId, "transacciones");
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
+  const montoNum = Number(monto);
+  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+
   await addDoc(transaccionesRef, {
     tipo: "extraccion",
-    monto: Number(monto),
+    monto: montoNum,
     moneda,
     categoria,
     descripcion: descripcion.trim() || `Extracción de ${categoria}`,
+    afectaSaldo: Boolean(afectaSaldo),
+    montoSaldoImpacto: impactoSaldo,
     mes,
     anio: Number(anio),
     claveMesAnio: clave,
@@ -375,18 +389,22 @@ export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "AR
 
   const balanceUpdate = {};
   if (moneda === "USD") {
-    balanceUpdate.totalAhorrosUSD = increment(-Number(monto));
+    balanceUpdate.totalAhorrosUSD = increment(-montoNum);
   } else if (moneda === "EUR") {
-    balanceUpdate.totalAhorrosEUR = increment(-Number(monto));
+    balanceUpdate.totalAhorrosEUR = increment(-montoNum);
   } else {
-    balanceUpdate.totalAhorros = increment(-Number(monto));
+    balanceUpdate.totalAhorros = increment(-montoNum);
+  }
+
+  if (afectaSaldo && impactoSaldo > 0) {
+    balanceUpdate.montoActual = increment(impactoSaldo);
   }
 
   await setDoc(balancesRef, balanceUpdate, { merge: true });
 
   if (moneda === "ARS") {
     await setDoc(resumenRef, {
-      totalExtracciones: increment(Number(monto))
+      totalExtracciones: increment(montoNum)
     }, { merge: true });
   }
 }
@@ -428,14 +446,31 @@ export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto
   const oldMoneda = oldItem.moneda || "ARS";
   const newMoneda = moneda || "ARS";
   const esExtraccion = oldItem.tipo === "extraccion";
+  const afectaSaldo = Boolean(oldItem.afectaSaldo);
+  const oldImpacto = afectaSaldo ? Number(oldItem.montoSaldoImpacto !== undefined ? oldItem.montoSaldoImpacto : oldMonto) : 0;
+  let newImpacto = oldImpacto;
 
-  await updateDoc(transaccionRef, {
+  if (afectaSaldo) {
+    if (oldMoneda === newMoneda && oldMonto > 0 && Math.abs(oldImpacto - oldMonto) > 0.001) {
+      newImpacto = Math.round((oldImpacto / oldMonto) * newMonto * 100) / 100;
+    } else {
+      newImpacto = newMonto;
+    }
+  }
+
+  const updateFields = {
     descripcion: descripcion.trim(),
     monto: newMonto,
     moneda: newMoneda,
     categoria,
     updatedAt: serverTimestamp()
-  });
+  };
+
+  if (afectaSaldo) {
+    updateFields.montoSaldoImpacto = newImpacto;
+  }
+
+  await updateDoc(transaccionRef, updateFields);
 
   const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
   const balanceUpdate = {};
@@ -450,6 +485,14 @@ export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto
     const newDiff = esExtraccion ? -newMonto : newMonto;
     balanceUpdate[getBalField(oldMoneda)] = increment(oldDiff);
     balanceUpdate[getBalField(newMoneda)] = increment(newDiff);
+  }
+
+  if (afectaSaldo) {
+    const impactoDiff = newImpacto - oldImpacto;
+    if (impactoDiff !== 0) {
+      const saldoDelta = esExtraccion ? impactoDiff : -impactoDiff;
+      balanceUpdate.montoActual = increment(saldoDelta);
+    }
   }
 
   if (Object.keys(balanceUpdate).length > 0) {
@@ -498,7 +541,16 @@ export async function deleteAhorroUser(userId, id, item) {
   const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
 
   const diff = esExtraccion ? monto : -monto;
-  await setDoc(balancesRef, { [getBalField(moneda)]: increment(diff) }, { merge: true });
+  const balanceUpdate = { [getBalField(moneda)]: increment(diff) };
+
+  if (item.afectaSaldo) {
+    const impacto = Number(item.montoSaldoImpacto !== undefined ? item.montoSaldoImpacto : monto);
+    if (impacto > 0) {
+      balanceUpdate.montoActual = increment(esExtraccion ? -impacto : impacto);
+    }
+  }
+
+  await setDoc(balancesRef, balanceUpdate, { merge: true });
 
   if (moneda === "ARS") {
     const field = esExtraccion ? "totalExtracciones" : "totalAhorros";

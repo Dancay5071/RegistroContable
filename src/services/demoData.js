@@ -458,30 +458,39 @@ export function getDemoAhorrosPorMes(anio) {
   });
 }
 
-export function addDemoAhorro(mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "") {
+export function addDemoAhorro(mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null) {
   const store = getDemoStore();
   const clave = `${mes}_${anio}`;
   if (!store.ahorrosPorMes[clave]) {
     store.ahorrosPorMes[clave] = { totalAhorros: 0 };
   }
 
+  const montoNum = Number(monto);
+  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+
   if (moneda === "USD") {
-    store.balances.totalAhorrosUSD = (store.balances.totalAhorrosUSD || 0) + monto;
+    store.balances.totalAhorrosUSD = (store.balances.totalAhorrosUSD || 0) + montoNum;
   } else if (moneda === "EUR") {
-    store.balances.totalAhorrosEUR = (store.balances.totalAhorrosEUR || 0) + monto;
+    store.balances.totalAhorrosEUR = (store.balances.totalAhorrosEUR || 0) + montoNum;
   } else {
-    store.ahorrosPorMes[clave].totalAhorros += monto;
-    store.balances.totalAhorros = (store.balances.totalAhorros || 0) + monto;
+    store.ahorrosPorMes[clave].totalAhorros += montoNum;
+    store.balances.totalAhorros = (store.balances.totalAhorros || 0) + montoNum;
+  }
+
+  if (afectaSaldo && impactoSaldo > 0) {
+    store.balances.montoActual = (store.balances.montoActual || 0) - impactoSaldo;
   }
 
   if (!store.ahorrosDetallados) store.ahorrosDetallados = [];
   store.ahorrosDetallados.unshift({
     id: `aho_${Date.now()}`,
     tipo: "ahorro",
-    monto,
+    monto: montoNum,
     moneda,
     categoria,
     descripcion: descripcion.trim() || `Aporte a ${categoria}`,
+    afectaSaldo: Boolean(afectaSaldo),
+    montoSaldoImpacto: impactoSaldo,
     mes,
     anio,
     fecha: new Date().toISOString()
@@ -490,33 +499,42 @@ export function addDemoAhorro(mes, anio, monto, moneda = "ARS", categoria = "Eme
   saveDemoStore(store);
 }
 
-export function addDemoExtraccion(mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "") {
+export function addDemoExtraccion(mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null) {
   const store = getDemoStore();
   const clave = `${mes}_${anio}`;
   if (!store.extraccionPorMes[clave]) {
     store.extraccionPorMes[clave] = [];
   }
+  const montoNum = Number(monto);
+  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+
   store.extraccionPorMes[clave].push({
-    monto: -monto,
+    monto: -montoNum,
     fecha: new Date().toISOString()
   });
 
   if (moneda === "USD") {
-    store.balances.totalAhorrosUSD = Math.max(0, (store.balances.totalAhorrosUSD || 0) - monto);
+    store.balances.totalAhorrosUSD = Math.max(0, (store.balances.totalAhorrosUSD || 0) - montoNum);
   } else if (moneda === "EUR") {
-    store.balances.totalAhorrosEUR = Math.max(0, (store.balances.totalAhorrosEUR || 0) - monto);
+    store.balances.totalAhorrosEUR = Math.max(0, (store.balances.totalAhorrosEUR || 0) - montoNum);
   } else {
-    store.balances.totalAhorros = Math.max(0, (store.balances.totalAhorros || 0) - monto);
+    store.balances.totalAhorros = Math.max(0, (store.balances.totalAhorros || 0) - montoNum);
+  }
+
+  if (afectaSaldo && impactoSaldo > 0) {
+    store.balances.montoActual = (store.balances.montoActual || 0) + impactoSaldo;
   }
 
   if (!store.ahorrosDetallados) store.ahorrosDetallados = [];
   store.ahorrosDetallados.unshift({
     id: `ext_${Date.now()}`,
     tipo: "extraccion",
-    monto,
+    monto: montoNum,
     moneda,
     categoria,
     descripcion: descripcion.trim() || `Extracción de ${categoria}`,
+    afectaSaldo: Boolean(afectaSaldo),
+    montoSaldoImpacto: impactoSaldo,
     mes,
     anio,
     fecha: new Date().toISOString()
@@ -548,6 +566,17 @@ export function updateDemoAhorro(id, { descripcion, monto, moneda, categoria }) 
   const oldMoneda = item.moneda || "ARS";
   const newMoneda = moneda || "ARS";
   const esExtraccion = item.tipo === "extraccion";
+  const afectaSaldo = Boolean(item.afectaSaldo);
+  const oldImpacto = afectaSaldo ? Number(item.montoSaldoImpacto !== undefined ? item.montoSaldoImpacto : oldMonto) : 0;
+  let newImpacto = oldImpacto;
+
+  if (afectaSaldo) {
+    if (oldMoneda === newMoneda && oldMonto > 0 && Math.abs(oldImpacto - oldMonto) > 0.001) {
+      newImpacto = Math.round((oldImpacto / oldMonto) * newMonto * 100) / 100;
+    } else {
+      newImpacto = newMonto;
+    }
+  }
 
   const getBalKey = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
 
@@ -557,12 +586,21 @@ export function updateDemoAhorro(id, { descripcion, monto, moneda, categoria }) 
   const applyDiff = esExtraccion ? -newMonto : newMonto;
   store.balances[getBalKey(newMoneda)] = Math.max(0, (store.balances[getBalKey(newMoneda)] || 0) + applyDiff);
 
+  if (afectaSaldo) {
+    const impactoDiff = newImpacto - oldImpacto;
+    if (impactoDiff !== 0) {
+      const saldoDelta = esExtraccion ? impactoDiff : -impactoDiff;
+      store.balances.montoActual = (store.balances.montoActual || 0) + saldoDelta;
+    }
+  }
+
   store.ahorrosDetallados[idx] = {
     ...item,
     descripcion: descripcion.trim(),
     monto: newMonto,
     moneda: newMoneda,
     categoria,
+    ...(afectaSaldo ? { montoSaldoImpacto: newImpacto } : {}),
     updatedAt: new Date().toISOString()
   };
 
@@ -585,6 +623,13 @@ export function deleteDemoAhorro(id) {
 
   const revertDiff = esExtraccion ? monto : -monto;
   store.balances[getBalKey(moneda)] = Math.max(0, (store.balances[getBalKey(moneda)] || 0) + revertDiff);
+
+  if (item.afectaSaldo) {
+    const impacto = Number(item.montoSaldoImpacto !== undefined ? item.montoSaldoImpacto : monto);
+    if (impacto > 0) {
+      store.balances.montoActual = (store.balances.montoActual || 0) + (esExtraccion ? -impacto : impacto);
+    }
+  }
 
   store.ahorrosDetallados.splice(idx, 1);
   saveDemoStore(store);

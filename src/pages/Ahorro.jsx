@@ -155,9 +155,14 @@ export default function Ahorro() {
 
     const moneda = editingItem.moneda || "ARS";
     const esExtraccion = editingItem.tipo === "extraccion";
-    const impactMsg = esExtraccion
+    const impactoSaldoTexto = editingItem.afectaSaldo
+      ? (esExtraccion
+          ? ` Además, se descontará ${formatoMoneda(editingItem.montoSaldoImpacto ?? editingItem.monto, monedaPrincipal)} de tu Saldo Disponible.`
+          : ` Además, se reintegrará ${formatoMoneda(editingItem.montoSaldoImpacto ?? editingItem.monto, monedaPrincipal)} a tu Saldo Disponible.`)
+      : "";
+    const impactMsg = (esExtraccion
       ? `Se restaurará el monto a tu fondo de reserva de ahorro en ${moneda}.`
-      : `Se descontará ${formatoMoneda(editingItem.monto, moneda)} de tu fondo de ahorro en ${moneda}.`;
+      : `Se descontará ${formatoMoneda(editingItem.monto, moneda)} de tu fondo de ahorro en ${moneda}.`) + impactoSaldoTexto;
 
     requestConfirmation({
       title: "¿Eliminar movimiento de ahorro?",
@@ -626,6 +631,16 @@ export default function Ahorro() {
                           <span className="badge border small" style={{ backgroundColor: "var(--bg-card-alt)", color: "var(--text-main)", fontSize: "0.65rem" }}>
                             {moneda}
                           </span>
+                          {h.afectaSaldo && (
+                            <span
+                              className="badge rounded-pill small"
+                              style={{ backgroundColor: "rgba(13, 110, 253, 0.1)", color: "#0d6efd", fontSize: "0.65rem" }}
+                              title={esExtraccion ? "Transferido hacia tu Saldo Disponible" : "Descontado de tu Saldo Disponible"}
+                            >
+                              <i className="bi bi-arrow-left-right me-1"></i>
+                              {esExtraccion ? "Hacia saldo" : "Desde saldo"}
+                            </span>
+                          )}
                           <span className="text-muted small text-nowrap" style={{ fontSize: "0.72rem" }}>
                             {h.mes} {h.anio}
                           </span>
@@ -774,6 +789,15 @@ export default function Ahorro() {
                       />
                     </div>
                   </div>
+
+                  {editingItem.afectaSaldo && (
+                    <div className="alert alert-info py-2 px-3 small d-flex align-items-center gap-2 mb-0 rounded-3">
+                      <i className="bi bi-arrow-left-right flex-shrink-0"></i>
+                      <span>
+                        Este movimiento está vinculado a tu <strong>Saldo Disponible</strong>. Al modificar o eliminar el importe, ambos saldos se reajustarán automáticamente.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="modal-footer border-top d-flex justify-content-between pt-2">

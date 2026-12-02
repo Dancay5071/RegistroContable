@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useBalance } from "../context/BalanceContext";
 import { useQuickMovement } from "../context/QuickMovementContext";
 import { useToast } from "../context/ToastContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { useDolar } from "../hooks/useDolar";
 import { MESES, MONEDAS, formatoMoneda, sanitizeTextInput, getFechaHoyISO, formatoFechaVencimiento } from "../utils/formatters";
 import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, CATEGORIAS_AHORRO } from "../utils/categories";
 import { 
@@ -24,10 +26,12 @@ import MonthYearSelect from "./MonthYearSelect";
 
 export default function QuickMovementModal() {
   const { user, isDemo } = useAuth();
+  const { montoActual } = useBalance();
   const { isOpen, activeTab, setActiveTab, closeQuickModal, notifyMovementSaved } = useQuickMovement();
   const { showToast } = useToast();
   const { subscription, openSubscriptionModal } = useSubscription();
   const { monedaPrincipal } = useCurrency();
+  const { getRate } = useDolar();
   const modalRef = useFocusTrap(isOpen);
 
   const currentDate = new Date();
@@ -50,12 +54,26 @@ export default function QuickMovementModal() {
   const [porcentajeAhorro, setPorcentajeAhorro] = useState(0);
   const [montoAhorroFijoIngreso, setMontoAhorroFijoIngreso] = useState("");
   const [tipoAhorro, setTipoAhorro] = useState("agregar");
+  const [afectaSaldo, setAfectaSaldo] = useState(true);
+  const [montoSaldoCustom, setMontoSaldoCustom] = useState("");
   const [tieneVencimientoGasto, setTieneVencimientoGasto] = useState(false);
   const [fechaVencimientoGasto, setFechaVencimientoGasto] = useState(getFechaHoyISO());
   const [estadoPagoGasto, setEstadoPagoGasto] = useState("pendiente");
   const [loading, setLoading] = useState(false);
 
   if (!isOpen || !user) return null;
+
+  const monedaCuenta = monedaPrincipal || "ARS";
+
+  const calcularEquivalenteSaldo = (cantidad, monedaOrigen, monedaDestino) => {
+    if (!cantidad || cantidad <= 0) return 0;
+    if (monedaOrigen === monedaDestino) return cantidad;
+    const rateOrigen = getRate ? getRate(monedaOrigen) : 1;
+    const rateDestino = getRate ? getRate(monedaDestino) : 1;
+    if (!rateOrigen || !rateDestino) return cantidad;
+    const enUSD = cantidad / rateOrigen;
+    return Math.round(enUSD * rateDestino * 100) / 100;
+  };
 
   const resetFields = () => {
     setDescripcion("");
@@ -64,6 +82,8 @@ export default function QuickMovementModal() {
     setPorcentajeAhorro(0);
     setMontoAhorroFijoIngreso("");
     setTipoAhorro("agregar");
+    setAfectaSaldo(true);
+    setMontoSaldoCustom("");
     setTieneVencimientoGasto(false);
     setEstadoPagoGasto("pendiente");
   };
@@ -178,10 +198,21 @@ export default function QuickMovementModal() {
         showToast(`Ingreso registrado correctamente.`, "success");
       } else if (activeTab === "ahorro") {
         const descFinal = sanitizeTextInput(descripcion) || `${tipoAhorro === 'agregar' ? 'Aporte a' : 'Extracción de'} ${categoriaAhorro}`;
-        const simboloMoneda = MONEDAS.find((m) => m.id === monedaAhorro)?.simbolo || "$";
+        const esMismaMoneda = monedaAhorro === monedaCuenta;
+        const equivAuto = calcularEquivalenteSaldo(montoNum, monedaAhorro, monedaCuenta);
+        const impactoSaldoNum = !afectaSaldo
+          ? 0
+          : (esMismaMoneda ? montoNum : (montoSaldoCustom !== "" ? parseFloat(montoSaldoCustom) || 0 : equivAuto));
+
+        if (afectaSaldo && impactoSaldoNum <= 0) {
+          showToast(`Ingresa un equivalente válido en ${monedaCuenta} para ajustar tu Saldo Disponible.`, "warning");
+          setLoading(false);
+          return;
+        }
+
         if (tipoAhorro === "agregar") {
           if (isDemo) {
-            addDemoAhorro(mes, anio, montoNum, monedaAhorro, categoriaAhorro, descFinal);
+            addDemoAhorro(mes, anio, montoNum, monedaAhorro, categoriaAhorro, descFinal, afectaSaldo, impactoSaldoNum);
           } else {
             await addAhorroDirectoUser(user.uid, { 
               mes, 
@@ -189,20 +220,29 @@ export default function QuickMovementModal() {
               monto: montoNum,
               moneda: monedaAhorro,
               categoria: categoriaAhorro,
-              descripcion: descFinal
+              descripcion: descFinal,
+              afectaSaldo,
+              montoSaldoImpacto: impactoSaldoNum
             });
           }
           await logActivity(user?.uid, isDemo, {
             action: "CREAR_AHORRO",
             category: "AHORROS",
-            details: `Aporte rápido: ${descFinal}`,
+            details: afectaSaldo
+              ? `Transferencia desde saldo a ahorro: ${descFinal} (-${formatoMoneda(impactoSaldoNum, monedaCuenta)} de saldo)`
+              : `Aporte rápido: ${descFinal}`,
             amount: montoNum,
             currency: monedaAhorro
           });
-          showToast(`Se agregaron ${simboloMoneda}${montoNum.toLocaleString()} a ${categoriaAhorro}.`, "success");
+          showToast(
+            afectaSaldo
+              ? `Se transfirieron ${formatoMoneda(montoNum, monedaAhorro)} a ${categoriaAhorro} (descontado de tu Saldo Disponible).`
+              : `Se agregaron ${formatoMoneda(montoNum, monedaAhorro)} a ${categoriaAhorro}.`,
+            "success"
+          );
         } else {
           if (isDemo) {
-            addDemoExtraccion(mes, anio, montoNum, monedaAhorro, categoriaAhorro, descFinal);
+            addDemoExtraccion(mes, anio, montoNum, monedaAhorro, categoriaAhorro, descFinal, afectaSaldo, impactoSaldoNum);
           } else {
             await addExtraccionUser(user.uid, { 
               mes, 
@@ -210,17 +250,26 @@ export default function QuickMovementModal() {
               monto: montoNum,
               moneda: monedaAhorro,
               categoria: categoriaAhorro,
-              descripcion: descFinal
+              descripcion: descFinal,
+              afectaSaldo,
+              montoSaldoImpacto: impactoSaldoNum
             });
           }
           await logActivity(user?.uid, isDemo, {
             action: "EXTRAER_AHORRO",
             category: "AHORROS",
-            details: `Extracción rápida: ${descFinal}`,
+            details: afectaSaldo
+              ? `Extracción hacia saldo disponible: ${descFinal} (+${formatoMoneda(impactoSaldoNum, monedaCuenta)} a saldo)`
+              : `Extracción rápida: ${descFinal}`,
             amount: montoNum,
             currency: monedaAhorro
           });
-          showToast(`Extracción de ${simboloMoneda}${montoNum.toLocaleString()} registrada.`, "info");
+          showToast(
+            afectaSaldo
+              ? `Se extrajeron ${formatoMoneda(montoNum, monedaAhorro)} hacia tu Saldo Disponible.`
+              : `Extracción de ${formatoMoneda(montoNum, monedaAhorro)} registrada.`,
+            "info"
+          );
         }
       }
 
@@ -642,7 +691,10 @@ export default function QuickMovementModal() {
                           type="button"
                           className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold ${monedaAhorro === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
                           style={{ fontSize: "0.82rem" }}
-                          onClick={() => setMonedaAhorro(m.id)}
+                          onClick={() => {
+                            setMonedaAhorro(m.id);
+                            setMontoSaldoCustom("");
+                          }}
                           disabled={loading}
                         >
                           <span className="me-1">{m.flag}</span>
@@ -737,6 +789,93 @@ export default function QuickMovementModal() {
                       </div>
                     )}
                   </div>
+
+                  {(() => {
+                    const esMismaMoneda = monedaAhorro === monedaCuenta;
+                    const equivSugerido = calcularEquivalenteSaldo(montoNum, monedaAhorro, monedaCuenta);
+                    const impactoPreview = esMismaMoneda
+                      ? montoNum
+                      : (montoSaldoCustom !== "" ? parseFloat(montoSaldoCustom) || 0 : equivSugerido);
+                    const saldoActualNum = Number(montoActual || 0);
+                    const saldoProyectado = tipoAhorro === "agregar"
+                      ? saldoActualNum - impactoPreview
+                      : saldoActualNum + impactoPreview;
+                    const excedeSaldo = tipoAhorro === "agregar" && afectaSaldo && impactoPreview > saldoActualNum;
+
+                    return (
+                      <div className="p-3 rounded-3 border mb-2" style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}>
+                        <div className="form-check form-switch d-flex align-items-start gap-2 mb-0">
+                          <input
+                            className="form-check-input mt-1 flex-shrink-0"
+                            type="checkbox"
+                            role="switch"
+                            id="switchAfectaSaldo"
+                            checked={afectaSaldo}
+                            onChange={(e) => setAfectaSaldo(e.target.checked)}
+                            disabled={loading}
+                            style={{ cursor: "pointer" }}
+                          />
+                          <label className="form-check-label small" htmlFor="switchAfectaSaldo" style={{ cursor: "pointer" }}>
+                            <strong className="d-block text-dark">
+                              <i className="bi bi-arrow-left-right text-primary me-1"></i>
+                              {tipoAhorro === "agregar"
+                                ? "Descontar de mi Saldo Disponible"
+                                : "Sumar a mi Saldo Disponible"}
+                            </strong>
+                            <span className="text-muted" style={{ fontSize: "0.76rem" }}>
+                              {tipoAhorro === "agregar"
+                                ? "Transfiere plata de tu sueldo al ahorro sin contarlo como gasto."
+                                : "Pasa este dinero de tu ahorro a tu saldo para usarlo en el mes."}
+                            </span>
+                          </label>
+                        </div>
+
+                        {afectaSaldo && !esMismaMoneda && (
+                          <div className="mt-2 pt-2 border-top">
+                            <label className="form-label small text-muted fw-semibold mb-1" style={{ fontSize: "0.76rem" }}>
+                              Equivalente en {monedaCuenta} a {tipoAhorro === "agregar" ? "descontar" : "sumar"} del saldo
+                            </label>
+                            <div className="input-group input-group-sm">
+                              <span className="input-group-text fw-bold">
+                                {MONEDAS.find((m) => m.id === monedaCuenta)?.simbolo || "$"}
+                              </span>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                className="form-control fw-semibold"
+                                placeholder={equivSugerido > 0 ? equivSugerido.toFixed(2) : "0.00"}
+                                value={montoSaldoCustom}
+                                onChange={(e) => setMontoSaldoCustom(e.target.value)}
+                                disabled={loading}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {afectaSaldo && montoNum > 0 && (
+                          <div className="mt-2 pt-2 border-top d-flex flex-column gap-1" style={{ fontSize: "0.78rem" }}>
+                            <div className="d-flex justify-content-between align-items-center text-muted">
+                              <span>Saldo Disponible actual:</span>
+                              <strong className="text-dark">{formatoMoneda(saldoActualNum, monedaCuenta)}</strong>
+                            </div>
+                            <div className="d-flex justify-content-between align-items-center text-muted">
+                              <span>Nuevo Saldo Disponible:</span>
+                              <strong className={saldoProyectado < 0 ? "text-danger" : "text-success"}>
+                                {formatoMoneda(saldoProyectado, monedaCuenta)}
+                              </strong>
+                            </div>
+                            {excedeSaldo && (
+                              <div className="text-warning small d-flex align-items-center gap-1 mt-1" style={{ fontSize: "0.73rem" }}>
+                                <i className="bi bi-exclamation-triangle-fill"></i>
+                                <span>El monto supera tu saldo actual (quedará en negativo).</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </>
               )}
             </div>
