@@ -3,7 +3,16 @@ import { useSubscription } from "../context/SubscriptionContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
-import { createSubscriptionCheckout, cancelSubscriptionAutoRenew } from "../services/subscriptionService";
+import {
+  loadBillingConfig,
+  getCachedBillingConfig,
+  submitPaymentRequest,
+  getUserPendingRequests,
+  buildWhatsappProofUrl,
+  buildEmailProofUrl,
+  cancelSubscriptionAutoRenew
+} from "../services/subscriptionService";
+import BillingAdminPanel from "./BillingAdminPanel";
 import AffiliateAdminPanel from "./AffiliateAdminPanel";
 import FinTrackLogo from "./FinTrackLogo";
 
@@ -20,7 +29,38 @@ export default function SubscriptionModal() {
   const [billingCycle, setBillingCycle] = useState("annual");
   const [selectedPlan, setSelectedPlan] = useState("annual");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [billingConfig, setBillingConfig] = useState(() => getCachedBillingConfig(isDemo));
+  const [checkoutStepPlan, setCheckoutStepPlan] = useState(null);
+  const [referenceNote, setReferenceNote] = useState("");
+  const [submittingProof, setSubmittingProof] = useState(false);
+  const [pendingUserRequests, setPendingUserRequests] = useState([]);
   const modalRef = useFocusTrap(isSubscriptionModalOpen);
+
+  useEffect(() => {
+    if (!isSubscriptionModalOpen) return;
+    let mounted = true;
+
+    const refreshBilling = async () => {
+      const cfg = await loadBillingConfig(isDemo, false);
+      if (mounted) setBillingConfig(cfg);
+      if (user?.uid) {
+        const pending = await getUserPendingRequests(user.uid, isDemo);
+        if (mounted) setPendingUserRequests(pending);
+      }
+    };
+
+    refreshBilling();
+
+    const handleBillingUpdated = (e) => {
+      if (mounted && e?.detail) setBillingConfig(e.detail);
+    };
+    window.addEventListener("fintrack:billingUpdated", handleBillingUpdated);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener("fintrack:billingUpdated", handleBillingUpdated);
+    };
+  }, [isSubscriptionModalOpen, isDemo, user?.uid]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -36,41 +76,55 @@ export default function SubscriptionModal() {
 
   const handleCheckout = async (planKey) => {
     setSelectedPlan(planKey);
-    const planName = planKey === "annual" ? "Plan Anual Pro" : "Plan Mensual Pro";
+    const link = planKey === "annual" ? billingConfig?.annualLink : billingConfig?.monthlyLink;
 
-    if (isDemo) {
-      setIsProcessing(true);
-      setTimeout(() => {
-        setIsProcessing(false);
-        changeDemoSubscriptionMode("active");
-        showToast(`¡Suscripción al ${planName} simulada con éxito! Has activado FinTrack Pro en Modo Demo.`, "success");
-      }, 600);
-      return;
-    }
-
-    if (!user) {
+    if (!user && !isDemo) {
       showToast("Debes iniciar sesión para suscribirte", "warning");
       return;
     }
 
-    setIsProcessing(true);
-    try {
-      const result = await createSubscriptionCheckout({
-        userId: user.uid,
-        userEmail: user.email,
-        planType: planKey
-      });
+    if (link) {
+      window.open(link, "_blank", "noopener,noreferrer");
+      setCheckoutStepPlan(planKey);
+      showToast("Se abrió Mercado Pago en una nueva pestaña. Al finalizar, confirma tu pago aquí.", "info");
+      return;
+    }
 
-      if (result?.initPoint) {
-        window.location.href = result.initPoint;
-      } else {
-        showToast("Sesión de pago generada exitosamente", "success");
-      }
+    setCheckoutStepPlan(planKey);
+    if (isDemo) {
+      showToast("Modo Demo: prueba enviar una solicitud de activación o configura un link en Cobros FinTrack Pro.", "info");
+    } else {
+      showToast("Envía tu comprobante o solicita el link de Mercado Pago para activar FinTrack Pro.", "info");
+    }
+  };
+
+  const handleConfirmPaymentRequest = async (e) => {
+    e.preventDefault();
+    if (!checkoutStepPlan) return;
+    setSubmittingProof(true);
+    try {
+      const created = await submitPaymentRequest({
+        userId: user?.uid || "demo_user",
+        userEmail: user?.email || (isDemo ? "demo@fintrack.app" : ""),
+        userName: user?.displayName || "",
+        planType: checkoutStepPlan,
+        referenceNote
+      }, isDemo);
+
+      setPendingUserRequests((prev) => [created, ...prev]);
+      setReferenceNote("");
+      setCheckoutStepPlan(null);
+      showToast(
+        isDemo
+          ? "Solicitud registrada en Modo Demo. Puedes aprobarla ahora desde el panel 'Cobros FinTrack Pro' arriba."
+          : "¡Solicitud enviada! Apenas verifiquemos tu pago en Mercado Pago, tu Plan Pro se activará automáticamente.",
+        "success"
+      );
     } catch (err) {
-      console.error("Error en checkout:", err);
-      showToast(`Servicio de pago: ${err.message || "Recuerda desplegar tus Cloud Functions con tu clave de Mercado Pago."}`, "warning");
+      console.error("Error enviando solicitud de pago:", err);
+      showToast(`No se pudo enviar la solicitud: ${err.message}`, "error");
     } finally {
-      setIsProcessing(false);
+      setSubmittingProof(false);
     }
   };
 
@@ -237,7 +291,12 @@ export default function SubscriptionModal() {
           )}
         </div>
 
-        {(subscription?.isAdmin || isDemo) && <AffiliateAdminPanel />}
+        {(subscription?.isAdmin || isDemo) && (
+          <>
+            <BillingAdminPanel onDemoActivated={() => changeDemoSubscriptionMode("active")} />
+            <AffiliateAdminPanel />
+          </>
+        )}
 
         {isActive ? (
           <div>
@@ -347,6 +406,121 @@ export default function SubscriptionModal() {
           </div>
         ) : (
           <>
+            {pendingUserRequests.length > 0 && (
+              <div className="alert alert-info rounded-4 border d-flex align-items-start gap-2 small mb-4">
+                <i className="bi bi-hourglass-split fs-5 text-primary flex-shrink-0"></i>
+                <div>
+                  <strong className="d-block">Tienes una solicitud de activación Pro en revisión</strong>
+                  <span>
+                    Plan solicitado: <strong>{pendingUserRequests[0].planType === "annual" ? "Anual ($32.000)" : "Mensual ($3.900)"}</strong>. Apenas confirmemos tu pago en Mercado Pago se activará automáticamente en esta cuenta.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {checkoutStepPlan && (
+              <div className="p-3 p-md-4 rounded-4 border border-primary bg-card mb-4 shadow-sm">
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <i className="bi bi-check2-square text-primary fs-5"></i>
+                    <strong className="small text-dark">
+                      Confirmar pago — {checkoutStepPlan === "annual" ? "Plan Anual Pro ($32.000 ARS)" : "Plan Mensual Pro ($3.900 ARS)"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-close btn-sm"
+                    aria-label="Cerrar confirmación"
+                    onClick={() => setCheckoutStepPlan(null)}
+                  ></button>
+                </div>
+
+                <p className="small text-muted mb-3">
+                  {(checkoutStepPlan === "annual" ? billingConfig?.annualLink : billingConfig?.monthlyLink)
+                    ? "Una vez completado el pago en Mercado Pago, registra tu confirmación aquí (y opcionalmente envía tu comprobante por WhatsApp o email) para activar tu Plan Pro."
+                    : "Envía tu solicitud o contáctanos por WhatsApp/Email para recibir el enlace de pago de Mercado Pago y activar tu Plan Pro."}
+                </p>
+
+                <div className="d-flex flex-wrap gap-2 mb-3">
+                  {(checkoutStepPlan === "annual" ? billingConfig?.annualLink : billingConfig?.monthlyLink) && (
+                    <a
+                      href={checkoutStepPlan === "annual" ? billingConfig.annualLink : billingConfig.monthlyLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                    >
+                      <i className="bi bi-box-arrow-up-right"></i>
+                      <span>Abrir Mercado Pago</span>
+                    </a>
+                  )}
+                  {billingConfig?.whatsapp && (
+                    <a
+                      href={buildWhatsappProofUrl(billingConfig.whatsapp, {
+                        userEmail: user?.email || (isDemo ? "demo@fintrack.app" : ""),
+                        userId: user?.uid || "demo",
+                        planType: checkoutStepPlan
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-success btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                    >
+                      <i className="bi bi-whatsapp"></i>
+                      <span>Enviar comprobante por WhatsApp</span>
+                    </a>
+                  )}
+                  <a
+                    href={buildEmailProofUrl(billingConfig?.contactEmail, {
+                      userEmail: user?.email || (isDemo ? "demo@fintrack.app" : ""),
+                      userId: user?.uid || "demo",
+                      planType: checkoutStepPlan
+                    })}
+                    className="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                  >
+                    <i className="bi bi-envelope"></i>
+                    <span>Enviar por Email</span>
+                  </a>
+                </div>
+
+                <form onSubmit={handleConfirmPaymentRequest} className="d-flex flex-column flex-sm-row gap-2">
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="N° de operación de Mercado Pago o nombre del titular (opcional)"
+                    value={referenceNote}
+                    onChange={(e) => setReferenceNote(e.target.value)}
+                    disabled={submittingProof}
+                  />
+                  <button
+                    type="submit"
+                    className="btn btn-success btn-sm rounded-pill px-3 fw-semibold text-nowrap"
+                    disabled={submittingProof}
+                  >
+                    {submittingProof ? "Enviando..." : "Ya pagué — Solicitar Activación"}
+                  </button>
+                </form>
+
+                {isDemo && (
+                  <div className="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <span className="small text-muted" style={{ fontSize: "0.74rem" }}>
+                      Atajo Modo Demo: también puedes activar Pro al instante.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-outline-success btn-sm rounded-pill py-0 px-2"
+                      style={{ fontSize: "0.74rem" }}
+                      onClick={() => {
+                        changeDemoSubscriptionMode("active");
+                        setCheckoutStepPlan(null);
+                        showToast("Plan Pro simulado activado en Modo Demo.", "success");
+                      }}
+                    >
+                      Simular Pro Activo ahora
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="d-flex justify-content-center mb-4">
               <div className="subscription-billing-switch p-1 rounded-pill d-inline-flex border">
                 <button

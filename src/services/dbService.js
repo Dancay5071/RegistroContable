@@ -727,22 +727,48 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
   }
 
   if (data?.status === "active") {
+    const nextBillingMs = data.nextBillingDate ? new Date(data.nextBillingDate).getTime() : null;
+    const isProStillValid = !nextBillingMs || isNaN(nextBillingMs) || nextBillingMs > Date.now();
+
+    if (isProStillValid) {
+      return {
+        status: "active",
+        plan: data.plan || "pro_monthly",
+        isPro: true,
+        isTrialActive: false,
+        isExpired: false,
+        isTrialExpired: false,
+        canWrite: true,
+        hasAds: false,
+        daysLeft: null,
+        percentUsed: 100,
+        trialStartDate: data.trialStartDate || null,
+        trialEndDate: data.trialEndDate || null,
+        nextBillingDate: data.nextBillingDate || null,
+        label: "Plan Pro Activo",
+        badgeText: "Pro Activo",
+        badgeVariant: "success",
+        isAdmin: false
+      };
+    }
+
     return {
-      status: "active",
-      plan: data.plan || "pro_monthly",
-      isPro: true,
+      status: "free_ads",
+      plan: "free_with_ads",
+      isPro: false,
       isTrialActive: false,
       isExpired: false,
-      isTrialExpired: false,
+      isTrialExpired: true,
       canWrite: true,
-      hasAds: false,
-      daysLeft: null,
+      hasAds: true,
+      daysLeft: 0,
       percentUsed: 100,
       trialStartDate: data.trialStartDate || null,
       trialEndDate: data.trialEndDate || null,
-      label: "Plan Pro Activo",
-      badgeText: "Pro Activo",
-      badgeVariant: "success",
+      nextBillingDate: data.nextBillingDate || null,
+      label: "Suscripción vencida (Plan Gratuito)",
+      badgeText: "Plan Gratuito",
+      badgeVariant: "secondary",
       isAdmin: false
     };
   }

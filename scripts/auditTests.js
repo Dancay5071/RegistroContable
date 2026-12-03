@@ -78,6 +78,17 @@ import {
 import { 
   calculateSubscription 
 } from "../src/services/dbService.js";
+import {
+  isValidPaymentUrl,
+  sanitizeWhatsappNumber,
+  buildWhatsappProofUrl,
+  buildEmailProofUrl,
+  saveBillingConfig,
+  loadBillingConfig,
+  submitPaymentRequest,
+  listPaymentRequestsAdmin,
+  approvePaymentRequestAdmin
+} from "../src/services/subscriptionService.js";
 
 let passed = 0;
 let failed = 0;
@@ -281,6 +292,44 @@ try {
   const balUsdDespues = getDemoBalances();
   assert(balUsdDespues.totalAhorrosUSD === balUsdAntes.totalAhorrosUSD + 100, "addDemoAhorro USD con afectaSaldo: suma 100 USD a ahorros");
   assert(balUsdDespues.montoActual === balUsdAntes.montoActual - 150000, "addDemoAhorro USD con afectaSaldo: descuenta equivalente en Saldo Disponible");
+
+  assert(isValidPaymentUrl("https://mpago.la/2xAbCdE") === true, "isValidPaymentUrl: acepta link HTTPS de Mercado Pago");
+  assert(isValidPaymentUrl("http://mpago.la/inseguro") === false, "isValidPaymentUrl: rechaza HTTP");
+  assert(isValidPaymentUrl("javascript:alert(1)") === false, "isValidPaymentUrl: rechaza javascript:");
+  assert(sanitizeWhatsappNumber("+54 9 11 4567-8900") === "5491145678900", "sanitizeWhatsappNumber: limpia caracteres no numéricos");
+  assert(buildWhatsappProofUrl("+54 9 11 4567-8900", { userEmail: "test@demo.com", userId: "uid123", planType: "annual" }).startsWith("https://wa.me/5491145678900?text="), "buildWhatsappProofUrl: construye link de WhatsApp válido");
+  assert(buildEmailProofUrl("admin@test.com", { userEmail: "test@demo.com", userId: "uid123", planType: "monthly" }).startsWith("mailto:admin@test.com?subject="), "buildEmailProofUrl: construye link mailto válido");
+
+  const expiredActive = calculateSubscription({ status: "active", plan: "pro_monthly", nextBillingDate: "2020-01-01T00:00:00.000Z" });
+  assert(expiredActive.hasAds === true && expiredActive.isPro === false, "calculateSubscription: Plan Pro vencido vuelve automáticamente a Plan Gratuito");
+
+  const validActive = calculateSubscription({ status: "active", plan: "pro_annual", nextBillingDate: "2099-01-01T00:00:00.000Z" });
+  assert(validActive.hasAds === false && validActive.isPro === true, "calculateSubscription: Plan Pro vigente mantiene acceso sin anuncios");
+
+  await saveBillingConfig({
+    monthlyLink: "https://mpago.la/testMonthly",
+    annualLink: "https://mpago.la/testAnnual",
+    whatsapp: "+54 9 11 5555-6666",
+    contactEmail: "admin@fintrack.app"
+  }, true, "admin_demo");
+  const loadedCfg = await loadBillingConfig(true);
+  assert(loadedCfg.monthlyLink === "https://mpago.la/testMonthly", "billingConfig: guarda y recupera link mensual en demo");
+  assert(loadedCfg.annualLink === "https://mpago.la/testAnnual", "billingConfig: guarda y recupera link anual en demo");
+
+  const createdReq = await submitPaymentRequest({
+    userId: "user_test_1",
+    userEmail: "cliente@correo.com",
+    planType: "annual",
+    referenceNote: "MP #123456"
+  }, true);
+  assert(createdReq.status === "pending" && createdReq.amount === 32000, "submitPaymentRequest: crea solicitud pendiente por $32.000");
+
+  const reqsBefore = await listPaymentRequestsAdmin(true);
+  assert(reqsBefore.some((r) => r.id === createdReq.id && r.status === "pending"), "listPaymentRequestsAdmin: lista solicitud pendiente");
+
+  await approvePaymentRequestAdmin(createdReq, "admin_demo", true);
+  const reqsAfter = await listPaymentRequestsAdmin(true);
+  assert(reqsAfter.find((r) => r.id === createdReq.id)?.status === "approved", "approvePaymentRequestAdmin: marca solicitud como aprobada");
 
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed}`);

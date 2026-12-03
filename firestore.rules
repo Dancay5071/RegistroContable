@@ -59,12 +59,12 @@ service cloud.firestore {
       }
 
       match /config/subscription {
-        allow read: if isOwner(userId);
-        allow create: if isOwner(userId)
-          && request.resource.data.status in ['trial', 'expired']
-          && (!('plan' in request.resource.data) || request.resource.data.plan == 'free_trial');
-        allow update: if isOwner(userId)
-          && request.resource.data.status != 'active';
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isAdmin() || (isOwner(userId)
+          && request.resource.data.status in ['trial', 'expired', 'free_ads']
+          && (!('plan' in request.resource.data) || request.resource.data.plan == 'free_trial'));
+        allow update: if isAdmin() || (isOwner(userId)
+          && request.resource.data.status != 'active');
         allow delete: if false;
       }
 
@@ -108,6 +108,20 @@ service cloud.firestore {
     match /appConfig/affiliates {
       allow read: if isAuthenticated();
       allow write: if isAdmin();
+    }
+
+    match /appConfig/billing {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /paymentRequests/{requestId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.planType in ['monthly', 'annual'];
+      allow update, delete: if isAdmin();
     }
 
     match /{document=**} {
