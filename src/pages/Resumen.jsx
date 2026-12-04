@@ -68,7 +68,7 @@ export default function Resumen() {
         </button>
         <button
           type="button"
-          className="btn btn-outline-warning text-dark border-warning-subtle btn-sm px-3 fw-semibold shadow-sm d-flex align-items-center gap-1"
+          className="btn btn-accent-pro btn-sm px-3 fw-semibold shadow-sm d-flex align-items-center gap-1"
           onClick={openPowerBiExport}
           title="Exportar dataset y fórmulas DAX para Microsoft Power BI y Excel"
         >

@@ -8,10 +8,33 @@ import {
   Legend,
   BarController
 } from "chart.js";
-import { MESES, formatoMoneda, formatoNumber, formatoCompacto } from "../../utils/formatters";
+import { MESES, formatoMoneda, formatoCompacto } from "../../utils/formatters";
 import { useTheme } from "../../context/ThemeContext";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend, BarController);
+
+function getBarChartTheme(theme) {
+  const isDark = theme === "dark";
+  if (typeof window === "undefined") {
+    return {
+      labelColor: isDark ? "#f1f5f9" : "#1e293b",
+      tickColor: isDark ? "#cbd5e1" : "#475569",
+      gridColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(222, 212, 194, 0.5)",
+      tooltipBg: isDark ? "#0f172a" : "#1e293b"
+    };
+  }
+  const styles = getComputedStyle(document.documentElement);
+  const textMain = styles.getPropertyValue("--text-main").trim();
+  const textMuted = styles.getPropertyValue("--text-muted").trim();
+  const borderSubtle = styles.getPropertyValue("--border-subtle").trim();
+
+  return {
+    labelColor: textMain || (isDark ? "#f1f5f9" : "#1e293b"),
+    tickColor: textMuted || (isDark ? "#cbd5e1" : "#475569"),
+    gridColor: isDark ? "rgba(255, 255, 255, 0.1)" : (borderSubtle ? `${borderSubtle}80` : "rgba(222, 212, 194, 0.5)"),
+    tooltipBg: isDark ? "#0f172a" : "#1e293b"
+  };
+}
 
 export default function MonthlyComparisonChart({ 
   ingresosMensuales = [], 
@@ -24,10 +47,6 @@ export default function MonthlyComparisonChart({
   const { theme } = useTheme();
 
   const isDark = theme === "dark";
-  const labelColor = isDark ? "#f1f5f9" : "#1e293b";
-  const tickColor = isDark ? "#cbd5e1" : "#475569";
-  const gridColor = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(222, 212, 194, 0.5)";
-
   const labels = MESES.map((m) => m.substring(0, 3));
 
   useEffect(() => {
@@ -38,6 +57,7 @@ export default function MonthlyComparisonChart({
     }
 
     const ctx = canvasRef.current.getContext("2d");
+    const { labelColor, tickColor, gridColor, tooltipBg } = getBarChartTheme(theme);
 
     chartInstanceRef.current = new ChartJS(ctx, {
       type: "bar",
@@ -79,7 +99,9 @@ export default function MonthlyComparisonChart({
           legend: {
             position: "top",
             labels: {
-              boxWidth: 12,
+              boxWidth: 10,
+              usePointStyle: true,
+              pointStyle: "circle",
               padding: 14,
               color: labelColor,
               font: {
@@ -90,7 +112,7 @@ export default function MonthlyComparisonChart({
             }
           },
           tooltip: {
-            backgroundColor: isDark ? "#1e293b" : "#1e293b",
+            backgroundColor: tooltipBg,
             titleColor: "#ffffff",
             bodyColor: "#ffffff",
             titleFont: { family: "'Plus Jakarta Sans', sans-serif", size: 12 },
@@ -142,4 +164,3 @@ export default function MonthlyComparisonChart({
     </div>
   );
 }
-

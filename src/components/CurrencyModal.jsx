@@ -137,10 +137,10 @@ export default function CurrencyModal() {
                           <button
                             type="button"
                             className={`w-100 text-start p-3 rounded-3 border transition-all d-flex align-items-center justify-content-between ${
-                              isSelected ? "border-success bg-success bg-opacity-10 shadow-sm" : "border-light-subtle bg-white hover-shadow"
+                              isSelected ? "border-success bg-success bg-opacity-10 shadow-sm" : "hover-shadow"
                             }`}
                             onClick={() => handleSelectPrincipal(m)}
-                            style={{ cursor: "pointer" }}
+                            style={{ cursor: "pointer", backgroundColor: isSelected ? undefined : "var(--bg-card)", borderColor: isSelected ? undefined : "var(--border-subtle)" }}
                           >
                             <div className="d-flex align-items-center gap-3">
                               <span className="fs-3">{m.flag}</span>
@@ -158,7 +158,7 @@ export default function CurrencyModal() {
                               </div>
                             </div>
                             <div className="text-end">
-                              <span className="badge bg-light text-secondary border small">
+                              <span className="badge badge-theme-neutral small">
                                 {formatoMoneda(1500, m.id)}
                               </span>
                             </div>
@@ -187,10 +187,10 @@ export default function CurrencyModal() {
                           <button
                             type="button"
                             className={`w-100 text-start p-3 rounded-3 border transition-all d-flex align-items-center justify-content-between ${
-                              isSelected ? "border-success bg-success bg-opacity-10 shadow-sm" : "border-light-subtle bg-white hover-shadow"
+                              isSelected ? "border-success bg-success bg-opacity-10 shadow-sm" : "hover-shadow"
                             }`}
                             onClick={() => handleSelectPrincipal(m)}
-                            style={{ cursor: "pointer" }}
+                            style={{ cursor: "pointer", backgroundColor: isSelected ? undefined : "var(--bg-card)", borderColor: isSelected ? undefined : "var(--border-subtle)" }}
                           >
                             <div className="d-flex align-items-center gap-3">
                               <span className="fs-3">{m.flag}</span>
@@ -208,7 +208,7 @@ export default function CurrencyModal() {
                               </div>
                             </div>
                             <div className="text-end">
-                              <span className="badge bg-light text-secondary border small">
+                              <span className="badge badge-theme-neutral small">
                                 {formatoMoneda(1500, m.id)}
                               </span>
                             </div>

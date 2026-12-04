@@ -359,7 +359,7 @@ export default function Navbar() {
                         <i className="bi bi-cash-coin text-success"></i>
                         <span>Moneda y divisas</span>
                       </div>
-                      <span className="badge bg-light text-secondary border small">
+                      <span className="badge badge-theme-neutral small">
                         {monedaInfo?.flag} {monedaPrincipal}
                       </span>
                     </button>

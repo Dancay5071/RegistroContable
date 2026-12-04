@@ -411,24 +411,27 @@ export default function Calendario() {
             </button>
             <button
               type="button"
-              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 ${filtroTipo === "vencimientos" ? "btn-warning text-dark shadow-sm" : "text-muted"}`}
+              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 d-inline-flex align-items-center gap-1 ${filtroTipo === "vencimientos" ? "btn-warning text-dark shadow-sm" : "text-muted"}`}
               onClick={() => setFiltroTipo("vencimientos")}
             >
-              🔔 Vencimientos
+              <i className="bi bi-bell-fill"></i>
+              <span>Vencimientos</span>
             </button>
             <button
               type="button"
-              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 ${filtroTipo === "gastos" ? "btn-danger text-white shadow-sm" : "text-muted"}`}
+              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 d-inline-flex align-items-center gap-1 ${filtroTipo === "gastos" ? "btn-danger text-white shadow-sm" : "text-muted"}`}
               onClick={() => setFiltroTipo("gastos")}
             >
-              🔻 Gastos
+              <i className="bi bi-arrow-down-circle-fill"></i>
+              <span>Gastos</span>
             </button>
             <button
               type="button"
-              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 ${filtroTipo === "ingresos" ? "btn-success text-white shadow-sm" : "text-muted"}`}
+              className={`btn btn-sm rounded-pill px-3 fw-semibold border-0 d-inline-flex align-items-center gap-1 ${filtroTipo === "ingresos" ? "btn-success text-white shadow-sm" : "text-muted"}`}
               onClick={() => setFiltroTipo("ingresos")}
             >
-              🔺 Ingresos
+              <i className="bi bi-arrow-up-circle-fill"></i>
+              <span>Ingresos</span>
             </button>
           </div>
         </div>

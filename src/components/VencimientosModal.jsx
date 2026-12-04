@@ -241,7 +241,7 @@ export default function VencimientosModal() {
                     badgeText = `Vence en ${dias} días`;
                     cardBorderClass = "border-start-4";
                   } else if (dias !== null) {
-                    badgeClass = "bg-light text-secondary border";
+                    badgeClass = "badge-theme-neutral";
                     badgeText = `Vence en ${dias} días`;
                   }
 

@@ -555,7 +555,7 @@ export default function Home() {
               </Link>
               <button
                 type="button"
-                className="btn btn-sm btn-outline-warning text-dark border-warning-subtle rounded-pill px-3 fw-semibold d-flex align-items-center gap-1"
+                className="btn btn-sm btn-accent-pro rounded-pill px-3 fw-semibold d-flex align-items-center gap-1"
                 onClick={openPowerBiExport}
               >
                 <i className="bi bi-file-earmark-bar-graph-fill text-warning"></i> Power BI Hub
