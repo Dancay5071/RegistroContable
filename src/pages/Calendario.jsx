@@ -310,36 +310,36 @@ export default function Calendario() {
           </div>
         </div>
 
-        <div className="row g-2 w-100 mb-4">
+        <div className="row g-2 w-100 mb-3 mb-md-4">
           <div className="col-6 col-md-3">
-            <div className="p-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
+            <div className="p-2 p-md-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
               <div className="d-flex align-items-center justify-content-between mb-1">
                 <span className="small text-muted fw-semibold">Ingresos</span>
                 <i className="bi bi-arrow-up-circle-fill text-success fs-5"></i>
               </div>
-              <div className={`h5 fw-bold mb-0 text-success ${isPrivate ? "privacy-masked" : ""}`}>
+              <div className={`h6 h5-md fw-bold mb-0 text-success tabular-nums ${isPrivate ? "privacy-masked" : ""}`}>
                 {maskAmount(formatoMoneda(totalIngresos))}
               </div>
-              <span className="text-muted" style={{ fontSize: "0.72rem" }}>Cobros de {mesNombre}</span>
+              <span className="text-muted d-none d-sm-inline" style={{ fontSize: "0.72rem" }}>Cobros de {mesNombre}</span>
             </div>
           </div>
 
           <div className="col-6 col-md-3">
-            <div className="p-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
+            <div className="p-2 p-md-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
               <div className="d-flex align-items-center justify-content-between mb-1">
                 <span className="small text-muted fw-semibold">Gastos Pagados</span>
                 <i className="bi bi-arrow-down-circle-fill text-danger fs-5"></i>
               </div>
-              <div className={`h5 fw-bold mb-0 text-danger ${isPrivate ? "privacy-masked" : ""}`}>
+              <div className={`h6 h5-md fw-bold mb-0 text-danger tabular-nums ${isPrivate ? "privacy-masked" : ""}`}>
                 {maskAmount(formatoMoneda(totalGastosPagados))}
               </div>
-              <span className="text-muted" style={{ fontSize: "0.72rem" }}>Salidas registradas</span>
+              <span className="text-muted d-none d-sm-inline" style={{ fontSize: "0.72rem" }}>Salidas registradas</span>
             </div>
           </div>
 
           <div className="col-6 col-md-3">
             <div
-              className="p-3 rounded-4 border shadow-sm h-100 cursor-pointer transition-all"
+              className="p-2 p-md-3 rounded-4 border shadow-sm h-100 cursor-pointer transition-all"
               style={{
                 backgroundColor: totalVencimientosPendientes > 0 ? "var(--badge-warning-bg)" : "var(--bg-card)",
                 borderColor: totalVencimientosPendientes > 0 ? "var(--badge-warning-border)" : "var(--border-subtle)"
@@ -351,23 +351,23 @@ export default function Calendario() {
                 <span className="small text-muted fw-semibold">Vencimientos</span>
                 <i className="bi bi-bell-fill text-warning fs-5"></i>
               </div>
-              <div className={`h5 fw-bold mb-0 text-warning ${isPrivate ? "privacy-masked" : ""}`}>
+              <div className={`h6 h5-md fw-bold mb-0 text-warning tabular-nums ${isPrivate ? "privacy-masked" : ""}`}>
                 {maskAmount(formatoMoneda(totalVencimientosPendientes))}
               </div>
-              <span className="text-muted" style={{ fontSize: "0.72rem" }}>Facturas por pagar</span>
+              <span className="text-muted d-none d-sm-inline" style={{ fontSize: "0.72rem" }}>Facturas por pagar</span>
             </div>
           </div>
 
           <div className="col-6 col-md-3">
-            <div className="p-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
+            <div className="p-2 p-md-3 rounded-4 border shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)" }}>
               <div className="d-flex align-items-center justify-content-between mb-1">
                 <span className="small text-muted fw-semibold">Balance Neto</span>
                 <i className={`bi ${balanceNeto >= 0 ? 'bi-check-circle-fill text-primary' : 'bi-dash-circle-fill text-danger'} fs-5`}></i>
               </div>
-              <div className={`h5 fw-bold mb-0 ${balanceNeto >= 0 ? 'text-primary' : 'text-danger'} ${isPrivate ? "privacy-masked" : ""}`}>
+              <div className={`h6 h5-md fw-bold mb-0 tabular-nums ${balanceNeto >= 0 ? 'text-primary' : 'text-danger'} ${isPrivate ? "privacy-masked" : ""}`}>
                 {maskAmount(formatoMoneda(balanceNeto))}
               </div>
-              <span className="text-muted" style={{ fontSize: "0.72rem" }}>Resultado del período</span>
+              <span className="text-muted d-none d-sm-inline" style={{ fontSize: "0.72rem" }}>Resultado del período</span>
             </div>
           </div>
         </div>
@@ -476,7 +476,7 @@ export default function Calendario() {
                       return (
                         <div
                           key={`empty_${idx}`}
-                          className="col-12/7 calendar-cell-col"
+                          className="calendar-cell-col"
                           style={{ width: "14.285%" }}
                         >
                           <div
@@ -513,7 +513,7 @@ export default function Calendario() {
                             }
                           }}
                         >
-                          <div className="d-flex align-items-center justify-content-between mb-1">
+                          <div className="d-flex flex-column flex-md-row align-items-center justify-content-between gap-1 mb-0 mb-md-1">
                             <span
                               className={`small fw-bold d-inline-flex align-items-center justify-content-center rounded-circle ${esHoy ? 'bg-primary text-white' : 'text-dark'}`}
                               style={{ width: "24px", height: "24px", fontSize: "0.75rem" }}
@@ -522,7 +522,7 @@ export default function Calendario() {
                             </span>
 
                             {eventos.length > 0 && (
-                              <div className="d-flex align-items-center gap-1">
+                              <div className="d-flex align-items-center justify-content-center gap-1">
                                 {vencimientosEnDia.length > 0 && (
                                   <span className="dot dot-amber" title={`${vencimientosEnDia.length} vencimientos`}></span>
                                 )}
@@ -536,7 +536,7 @@ export default function Calendario() {
                             )}
                           </div>
 
-                          <div className="d-flex flex-column gap-1 overflow-hidden" style={{ maxHeight: "48px" }}>
+                          <div className="d-none d-md-flex flex-column gap-1 overflow-hidden" style={{ maxHeight: "48px" }}>
                             {eventos.slice(0, 2).map((ev, eIdx) => {
                               const esVenc = ev.tipoEvento === "vencimiento";
                               const esIng = ev.tipoEvento === "ingreso";
@@ -551,7 +551,7 @@ export default function Calendario() {
                                   style={{ fontSize: "0.65rem", lineHeight: "1.2" }}
                                   title={`${ev.descripcion}: ${formatoMoneda(ev.monto || ev.montoBruto)}`}
                                 >
-                                  {esVenc ? "🔔 " : (esIng ? "+$" : "-$")}
+                                  {esVenc ? <i className="bi bi-bell-fill me-1"></i> : (esIng ? "+$" : "-$")}
                                   {Math.round((ev.monto || ev.montoBruto) / 1000)}k
                                 </div>
                               );

@@ -2316,7 +2316,8 @@ html, body, .app-wrapper {
     font-size: 0.78rem !important;
   }
   .calendar-cell {
-    min-height: 64px !important;
+    min-height: 48px !important;
+    padding: 0.25rem 0.15rem !important;
   }
 }
 

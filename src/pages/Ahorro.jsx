@@ -260,6 +260,20 @@ export default function Ahorro() {
     })
     .sort((a, b) => getAhorroTime(b) - getAhorroTime(a));
 
+  const monedasActivasIds = new Set(["ARS", "USD"]);
+  if (monedaPrincipal) monedasActivasIds.add(monedaPrincipal);
+  if (totalAhorrosEUR > 0) monedasActivasIds.add("EUR");
+  Object.entries(totalPorMoneda).forEach(([curr, val]) => {
+    if (val !== 0) monedasActivasIds.add(curr);
+  });
+  (historialAhorros || []).forEach((item) => {
+    if (item?.moneda) monedasActivasIds.add(item.moneda);
+  });
+  if (monedaFiltro !== "TODAS") monedasActivasIds.add(monedaFiltro);
+
+  const monedasPills = MONEDAS.filter((m) => monedasActivasIds.has(m.id));
+  const otrasMonedas = MONEDAS.filter((m) => !monedasActivasIds.has(m.id));
+
   return (
     <div className="fade-in d-flex flex-column align-items-center flex-grow-1 p-3">
       <div className="container d-flex flex-column align-items-center" style={{ maxWidth: "1050px" }}>
@@ -315,7 +329,7 @@ export default function Ahorro() {
                 <i className="bi bi-globe2"></i>
                 <span>Todas</span>
               </button>
-              {MONEDAS.map((m) => {
+              {monedasPills.map((m) => {
                 const isActive = monedaFiltro === m.id;
                 return (
                   <button
@@ -333,6 +347,30 @@ export default function Ahorro() {
                   </button>
                 );
               })}
+              {otrasMonedas.length > 0 && (
+                <select
+                  aria-label="Filtrar otra moneda"
+                  className="form-select form-select-sm border-0 rounded-pill fw-semibold"
+                  style={{
+                    width: "auto",
+                    backgroundColor: "transparent",
+                    color: "var(--text-muted)",
+                    fontSize: "0.78rem",
+                    paddingRight: "1.6rem"
+                  }}
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) setMonedaFiltro(e.target.value);
+                  }}
+                >
+                  <option value="">+ Otras</option>
+                  {otrasMonedas.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.flag} {m.id}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
@@ -545,30 +583,56 @@ export default function Ahorro() {
         {loading && <Loader />}
 
         {!loading && tablaAhorros && (
-          <div className="principal table-responsive w-100 p-3 p-sm-4 rounded-4 shadow-sm border mb-4">
+          <div className="principal w-100 p-3 p-sm-4 rounded-4 shadow-sm border mb-4">
             <h5 className="h6 text-muted text-uppercase fw-bold mb-3 tracking-wider d-flex align-items-center gap-2">
               <i className="bi bi-calendar3 text-primary"></i> Evolución Mensual de Ahorros — {anio}
             </h5>
-            <table className="table table-bordered text-center align-middle mb-0">
-              <thead className="table-light">
-                <tr>
-                  <th scope="col" className="text-muted small">Concepto</th>
-                  {tablaAhorros.map((item) => (
-                    <th key={item.mes} scope="col" className="small">{item.mes.substring(0, 3)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row" className="text-start fw-semibold" style={{ color: "var(--accent-warning)" }}>Ahorro Neto</th>
-                  {tablaAhorros.map((item) => (
-                    <td key={item.mes} className={`${item.monto > 0 ? "fw-bold" : "text-muted"} ${isPrivate ? "privacy-masked" : ""}`} style={{ color: item.monto > 0 ? "var(--accent-warning)" : undefined }}>
-                      {maskAmount(`$${formatoNumber(item.monto)}`)}
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+
+            <div className="d-md-none">
+              {tablaAhorros.filter((item) => item.monto !== 0).length === 0 ? (
+                <p className="text-muted small mb-0 text-center py-2">
+                  Sin movimientos netos de ahorro en {anio}.
+                </p>
+              ) : (
+                <div className="row g-2">
+                  {tablaAhorros
+                    .filter((item) => item.monto !== 0)
+                    .map((item) => (
+                      <div key={item.mes} className="col-6">
+                        <div className="p-2 px-3 rounded-3 border d-flex align-items-center justify-content-between" style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}>
+                          <span className="small fw-semibold text-muted">{item.mes.substring(0, 3)}</span>
+                          <span className={`small fw-bold tabular-nums ${isPrivate ? "privacy-masked" : ""}`} style={{ color: item.monto > 0 ? "var(--accent-warning)" : "var(--accent-danger)" }}>
+                            {maskAmount(`$${formatoNumber(item.monto)}`)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            <div className="table-responsive d-none d-md-block">
+              <table className="table table-bordered text-center align-middle mb-0">
+                <thead className="table-light">
+                  <tr>
+                    <th scope="col" className="text-muted small">Concepto</th>
+                    {tablaAhorros.map((item) => (
+                      <th key={item.mes} scope="col" className="small">{item.mes.substring(0, 3)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" className="text-start fw-semibold" style={{ color: "var(--accent-warning)" }}>Ahorro Neto</th>
+                    {tablaAhorros.map((item) => (
+                      <td key={item.mes} className={`tabular-nums ${item.monto > 0 ? "fw-bold" : "text-muted"} ${isPrivate ? "privacy-masked" : ""}`} style={{ color: item.monto > 0 ? "var(--accent-warning)" : undefined }}>
+                        {maskAmount(`$${formatoNumber(item.monto)}`)}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -634,7 +698,7 @@ export default function Ahorro() {
                           </span>
                           {h.afectaSaldo && (
                             <span
-                              className="badge rounded-pill small"
+                              className="badge rounded-pill small d-none d-sm-inline-flex align-items-center"
                               style={{ backgroundColor: "rgba(13, 110, 253, 0.1)", color: "#0d6efd", fontSize: "0.65rem" }}
                               title={esExtraccion ? "Transferido hacia tu Saldo Disponible" : "Descontado de tu Saldo Disponible"}
                             >
@@ -643,14 +707,14 @@ export default function Ahorro() {
                             </span>
                           )}
                           <span className="text-muted small text-nowrap" style={{ fontSize: "0.72rem" }}>
-                            {h.mes} {h.anio}
+                            {h.anio === currentYear ? h.mes : `${h.mes} ${h.anio}`}
                           </span>
                         </div>
                       </div>
                     </div>
 
                     <div className="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0 ms-auto text-end">
-                      <div className={`fw-bold small ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""} text-nowrap`} style={{ fontSize: "0.92rem" }}>
+                      <div className={`fw-bold small tabular-nums ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""} text-nowrap`} style={{ fontSize: "0.92rem" }}>
                         {maskAmount(`${esExtraccion ? "-" : "+"}${formatoMoneda(h.monto, moneda)}`)}
                       </div>
                       <button
