@@ -116,7 +116,7 @@ export default function Resumen() {
             </h5>
 
             <div className="d-flex flex-wrap align-items-center gap-2">
-              <span className="badge bg-primary bg-opacity-10 text-primary px-2 px-sm-3 py-2 fw-semibold">
+              <span className="badge badge-primary-pastel px-2 px-sm-3 py-2 fw-semibold">
                 12 Meses auditados
               </span>
               <button 

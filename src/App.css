@@ -2627,5 +2627,22 @@ html, body, .app-wrapper {
   border-color: var(--accent-warning) !important;
 }
 
+[data-theme="dark"] .btn.btn-accent-pro,
+[data-theme="dark"] .btn-accent-pro {
+  --bs-btn-color: #fde68a;
+  background-color: rgba(251, 191, 36, 0.16) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+}
+
+[data-theme="dark"] .btn.btn-accent-pro:hover,
+[data-theme="dark"] .btn.btn-accent-pro:focus-visible,
+[data-theme="dark"] .btn-accent-pro:hover,
+[data-theme="dark"] .btn-accent-pro:focus-visible {
+  background-color: rgba(251, 191, 36, 0.28) !important;
+  color: #ffffff !important;
+  border-color: #fbbf24 !important;
+}
+
 
 

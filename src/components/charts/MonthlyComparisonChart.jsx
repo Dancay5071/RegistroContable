@@ -29,8 +29,8 @@ function getBarChartTheme(theme) {
   const borderSubtle = styles.getPropertyValue("--border-subtle").trim();
 
   return {
-    labelColor: textMain || (isDark ? "#f1f5f9" : "#1e293b"),
-    tickColor: textMuted || (isDark ? "#cbd5e1" : "#475569"),
+    labelColor: isDark ? "#f1f5f9" : (textMain || "#1e293b"),
+    tickColor: isDark ? "#cbd5e1" : (textMuted || "#475569"),
     gridColor: isDark ? "rgba(255, 255, 255, 0.1)" : (borderSubtle ? `${borderSubtle}80` : "rgba(222, 212, 194, 0.5)"),
     tooltipBg: isDark ? "#0f172a" : "#1e293b"
   };

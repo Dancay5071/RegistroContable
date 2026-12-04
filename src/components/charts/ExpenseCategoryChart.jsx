@@ -22,7 +22,7 @@ function getThemeColors(theme) {
   }
   const styles = getComputedStyle(document.documentElement);
   return {
-    textMain: styles.getPropertyValue("--text-main").trim() || (isDark ? "#f1f5f9" : "#1e293b"),
+    textMain: isDark ? "#f1f5f9" : (styles.getPropertyValue("--text-main").trim() || "#1e293b"),
     tooltipBg: isDark ? "#0f172a" : "#1e293b"
   };
 }

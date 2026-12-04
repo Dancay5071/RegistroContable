@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useLayoutEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
 
@@ -72,7 +72,7 @@ export function ThemeProvider({ children }) {
 
   const [isCustomizeModalOpen, setIsCustomizeModalOpen] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-bg", bgType);
