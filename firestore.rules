@@ -67,11 +67,28 @@ service cloud.firestore {
 
       match /config/subscription {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isAdmin() || (isOwner(userId)
+        allow create: if isAdmin() || (
+          isOwner(userId)
           && request.resource.data.status in ['trial', 'expired', 'free_ads']
-          && (!('plan' in request.resource.data) || request.resource.data.plan == 'free_trial'));
-        allow update: if isAdmin() || (isOwner(userId)
-          && request.resource.data.status != 'active');
+          && (!('plan' in request.resource.data) || request.resource.data.plan in ['free_trial', 'free_with_ads'])
+          && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false)
+        );
+        allow update: if isAdmin() || (
+          isOwner(userId)
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['autoRenewCancelled', 'cancelledAt', 'updatedAt'])
+              && request.resource.data.autoRenewCancelled is bool
+            )
+            || (
+              request.resource.data.status in ['trial', 'expired', 'free_ads']
+              && (!('plan' in request.resource.data) || request.resource.data.plan in ['free_trial', 'free_with_ads'])
+              && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false)
+              && (!('trialStartDate' in resource.data) || request.resource.data.trialStartDate == resource.data.trialStartDate)
+              && (!('trialEndDate' in resource.data) || request.resource.data.trialEndDate == resource.data.trialEndDate)
+            )
+          )
+        );
         allow delete: if false;
       }
 

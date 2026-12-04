@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { onRequest } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const cors = require("cors")({ origin: true });
@@ -10,6 +11,64 @@ const getMercadoPagoClient = () => {
   return new MercadoPagoConfig({ accessToken });
 };
 
+async function verifyFirebaseAuth(req) {
+  const authHeader = req.headers.authorization || req.headers.Authorization || "";
+  if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    const err = new Error("Token de autenticación faltante.");
+    err.statusCode = 401;
+    throw err;
+  }
+  const idToken = authHeader.slice(7).trim();
+  if (!idToken) {
+    const err = new Error("Token de autenticación inválido.");
+    err.statusCode = 401;
+    throw err;
+  }
+  try {
+    return await admin.auth().verifyIdToken(idToken);
+  } catch {
+    const err = new Error("Sesión inválida o expirada.");
+    err.statusCode = 401;
+    throw err;
+  }
+}
+
+function verifyMercadoPagoSignature(req, paymentId) {
+  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  if (!secret) {
+    return true;
+  }
+
+  const signatureHeader = req.headers["x-signature"];
+  const requestId = req.headers["x-request-id"];
+  if (!signatureHeader || !requestId || !paymentId) {
+    return false;
+  }
+
+  const parts = {};
+  String(signatureHeader).split(",").forEach((segment) => {
+    const [rawKey, rawVal] = segment.split("=");
+    if (rawKey && rawVal) {
+      parts[rawKey.trim()] = rawVal.trim();
+    }
+  });
+
+  if (!parts.ts || !parts.v1) {
+    return false;
+  }
+
+  const manifest = `id:${String(paymentId).toLowerCase()};request-id:${requestId};ts:${parts.ts};`;
+  const expected = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
+
+  try {
+    const expectedBuf = Buffer.from(expected, "hex");
+    const receivedBuf = Buffer.from(parts.v1, "hex");
+    return expectedBuf.length === receivedBuf.length && crypto.timingSafeEqual(expectedBuf, receivedBuf);
+  } catch {
+    return false;
+  }
+}
+
 exports.createCheckoutSession = onRequest({ cors: true, region: "us-central1" }, async (req, res) => {
   return cors(req, res, async () => {
     if (req.method !== "POST") {
@@ -17,7 +76,15 @@ exports.createCheckoutSession = onRequest({ cors: true, region: "us-central1" },
     }
 
     try {
-      const { userId, userEmail, planType } = req.body;
+      const decodedToken = await verifyFirebaseAuth(req);
+      const { userId: bodyUserId, userEmail: bodyEmail, planType } = req.body || {};
+
+      if (bodyUserId && bodyUserId !== decodedToken.uid) {
+        return res.status(403).json({ error: "No autorizado para operar sobre otro usuario." });
+      }
+
+      const userId = decodedToken.uid;
+      const userEmail = decodedToken.email || bodyEmail;
 
       if (!userId || !userEmail) {
         return res.status(400).json({ error: "Faltan parámetros requeridos (userId, userEmail)" });
@@ -27,8 +94,8 @@ exports.createCheckoutSession = onRequest({ cors: true, region: "us-central1" },
       const preference = new Preference(client);
 
       const isAnnual = planType === "annual";
-      const title = isAnnual 
-        ? "FinTrack Pro - Suscripción Anual (12 Meses)" 
+      const title = isAnnual
+        ? "FinTrack Pro - Suscripción Anual (12 Meses)"
         : "FinTrack Pro - Suscripción Mensual";
       const unitPrice = isAnnual ? 32000 : 3900;
       const appUrl = process.env.APP_URL || "https://fintrack-finanzas.web.app";
@@ -72,9 +139,10 @@ exports.createCheckoutSession = onRequest({ cors: true, region: "us-central1" },
       });
     } catch (error) {
       console.error("Error al crear sesión de Mercado Pago:", error);
-      return res.status(500).json({
-        error: "Error interno al crear checkout",
-        details: error.message
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        error: status === 401 ? error.message : "Error interno al crear checkout",
+        details: status === 401 ? undefined : error.message
       });
     }
   });
@@ -89,7 +157,19 @@ exports.mercadopagoWebhook = onRequest({ region: "us-central1" }, async (req, re
     const topic = req.query.topic || req.query.type || req.body?.type || req.body?.topic;
     const paymentId = req.query.id || req.query["data.id"] || req.body?.data?.id;
 
+    if (!verifyMercadoPagoSignature(req, paymentId)) {
+      console.warn("Webhook rechazado por firma inválida.");
+      return res.status(401).send("Invalid signature");
+    }
+
     if (topic === "payment" && paymentId) {
+      const db = admin.firestore();
+      const paymentLockRef = db.doc(`processedPayments/${String(paymentId)}`);
+      const existingPayment = await paymentLockRef.get();
+      if (existingPayment.exists) {
+        return res.status(200).send("Already processed");
+      }
+
       const client = getMercadoPagoClient();
       const payment = new Payment(client);
       const paymentData = await payment.get({ id: paymentId });
@@ -97,18 +177,25 @@ exports.mercadopagoWebhook = onRequest({ region: "us-central1" }, async (req, re
       if (paymentData && paymentData.status === "approved") {
         const userId = paymentData.external_reference || paymentData.metadata?.user_id;
         const planType = paymentData.metadata?.plan_type || "monthly";
+        const expectedMinAmount = planType === "annual" ? 32000 : 3900;
 
-        if (userId) {
+        if (userId && Number(paymentData.transaction_amount || 0) >= expectedMinAmount) {
           const isAnnual = planType === "annual";
           const daysToAdd = isAnnual ? 365 : 30;
           const now = new Date();
           const nextBilling = new Date(now.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
 
-          const db = admin.firestore();
           const subDocRef = db.doc(`users/${userId}/config/subscription`);
-          const auditRef = db.collection(`users/${userId}/auditLog`);
+          const auditRef = db.collection(`users/${userId}/auditLog`).doc();
 
-          await subDocRef.set({
+          const batch = db.batch();
+          batch.set(paymentLockRef, {
+            userId,
+            planType: isAnnual ? "annual" : "monthly",
+            amount: paymentData.transaction_amount || 0,
+            processedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+          batch.set(subDocRef, {
             status: "active",
             plan: isAnnual ? "pro_annual" : "pro_monthly",
             gateway: "mercadopago",
@@ -117,8 +204,7 @@ exports.mercadopagoWebhook = onRequest({ region: "us-central1" }, async (req, re
             nextBillingDate: nextBilling.toISOString(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
-
-          await auditRef.add({
+          batch.set(auditRef, {
             action: "SUSCRIPCION_ACTIVADA",
             category: "PAGOS",
             details: `Suscripción Pro activada vía Mercado Pago (${isAnnual ? "Plan Anual" : "Plan Mensual"})`,
@@ -127,6 +213,7 @@ exports.mercadopagoWebhook = onRequest({ region: "us-central1" }, async (req, re
             paymentId: String(paymentId),
             timestamp: admin.firestore.FieldValue.serverTimestamp()
           });
+          await batch.commit();
         }
       }
     }
@@ -145,27 +232,32 @@ exports.cancelSubscription = onRequest({ cors: true, region: "us-central1" }, as
     }
 
     try {
-      const { userId } = req.body;
-      if (!userId) {
-        return res.status(400).json({ error: "Falta parámetro userId" });
+      const decodedToken = await verifyFirebaseAuth(req);
+      const bodyUserId = req.body?.userId;
+      if (bodyUserId && bodyUserId !== decodedToken.uid) {
+        return res.status(403).json({ error: "No autorizado para cancelar la suscripción de otro usuario." });
       }
 
+      const userId = decodedToken.uid;
       const db = admin.firestore();
       const subDocRef = db.doc(`users/${userId}/config/subscription`);
-      const auditRef = db.collection(`users/${userId}/auditLog`);
+      const auditRef = db.collection(`users/${userId}/auditLog`).doc();
 
-      await subDocRef.set({
+      const batch = db.batch();
+      batch.set(subDocRef, {
         autoRenew: false,
         cancelAtPeriodEnd: true,
+        autoRenewCancelled: true,
+        cancelledAt: new Date().toISOString(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
-
-      await auditRef.add({
+      batch.set(auditRef, {
         action: "CANCELAR_RENOVACION",
         category: "PAGOS",
         details: "El usuario solicitó la no renovación de su suscripción Pro",
         timestamp: admin.firestore.FieldValue.serverTimestamp()
       });
+      await batch.commit();
 
       return res.status(200).json({
         success: true,
@@ -173,7 +265,11 @@ exports.cancelSubscription = onRequest({ cors: true, region: "us-central1" }, as
       });
     } catch (error) {
       console.error("Error al cancelar renovación:", error);
-      return res.status(500).json({ error: "Error interno al cancelar", details: error.message });
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        error: status === 401 ? error.message : "Error interno al cancelar",
+        details: status === 401 ? undefined : error.message
+      });
     }
   });
 });

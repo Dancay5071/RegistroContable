@@ -306,6 +306,9 @@ try {
   const validActive = calculateSubscription({ status: "active", plan: "pro_annual", nextBillingDate: "2099-01-01T00:00:00.000Z" });
   assert(validActive.hasAds === false && validActive.isPro === true, "calculateSubscription: Plan Pro vigente mantiene acceso sin anuncios");
 
+  const spoofedAdmin = calculateSubscription({ status: "active", plan: "admin_unlimited", isAdmin: true }, null, "intruso@correo.com", { uid: "fake_uid", email: "intruso@correo.com" });
+  assert(spoofedAdmin.isAdmin === false, "calculateSubscription: rechaza escalada a isAdmin desde documento Firestore no autorizado");
+
   await saveBillingConfig({
     monthlyLink: "https://mpago.la/testMonthly",
     annualLink: "https://mpago.la/testAnnual",

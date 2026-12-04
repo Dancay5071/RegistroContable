@@ -725,7 +725,7 @@ export function calculateSubscription(data = {}, userCreationTime = null, userEm
   const TOTAL_TRIAL_DAYS = 60;
   const TOTAL_TRIAL_MS = TOTAL_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 
-  const isAdmin = isUserAdmin(userEmail, userObj) || data?.plan === "admin_unlimited" || data?.isAdmin === true;
+  const isAdmin = isUserAdmin(userEmail, userObj);
 
   if (isAdmin) {
     return {
