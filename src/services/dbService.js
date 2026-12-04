@@ -718,10 +718,6 @@ export function isUserAdmin(email, user = null) {
   if (candidateEmail && ADMIN_EMAILS.includes(candidateEmail)) {
     return true;
   }
-  const name = (user?.displayName || "").toLowerCase().trim();
-  if (name && (name === "daniela cabrera" || name.includes("daniela cabrera"))) {
-    return true;
-  }
   return false;
 }
 

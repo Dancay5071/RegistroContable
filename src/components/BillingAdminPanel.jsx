@@ -33,7 +33,10 @@ export default function BillingAdminPanel({ onDemoActivated }) {
   const [manualPlan, setManualPlan] = useState("monthly");
   const [activatingManual, setActivatingManual] = useState(false);
 
+  const isAuthorizedAdmin = !isDemo && isUserAdmin(null, user);
+
   const cargarTodo = useCallback(async () => {
+    if (!isAuthorizedAdmin) return;
     setLoadingRequests(true);
     try {
       const cfg = await loadBillingConfig(isDemo, false);
@@ -49,14 +52,15 @@ export default function BillingAdminPanel({ onDemoActivated }) {
     } finally {
       setLoadingRequests(false);
     }
-  }, [isDemo]);
+  }, [isDemo, isAuthorizedAdmin]);
 
   useEffect(() => {
+    if (!isAuthorizedAdmin) return;
     cargarTodo();
     const handleUpdated = () => cargarTodo();
     window.addEventListener("fintrack:paymentRequestsUpdated", handleUpdated);
     return () => window.removeEventListener("fintrack:paymentRequestsUpdated", handleUpdated);
-  }, [cargarTodo]);
+  }, [cargarTodo, isAuthorizedAdmin]);
 
   const pendingRequests = requests.filter((r) => r.status === "pending");
   const configuredLinksCount = [monthlyLink, annualLink].filter((l) => isValidPaymentUrl(l)).length;
@@ -143,6 +147,10 @@ export default function BillingAdminPanel({ onDemoActivated }) {
       setActivatingManual(false);
     }
   };
+
+  if (!isAuthorizedAdmin) {
+    return null;
+  }
 
   return (
     <div className="p-3 p-md-4 rounded-4 border bg-card mb-3">

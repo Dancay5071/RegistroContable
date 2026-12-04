@@ -15,6 +15,7 @@ import {
 import BillingAdminPanel from "./BillingAdminPanel";
 import AffiliateAdminPanel from "./AffiliateAdminPanel";
 import FinTrackLogo from "./FinTrackLogo";
+import { isUserAdmin } from "../services/dbService";
 
 export default function SubscriptionModal() {
   const { 
@@ -291,9 +292,9 @@ export default function SubscriptionModal() {
           )}
         </div>
 
-        {(subscription?.isAdmin || isDemo) && (
+        {!isDemo && subscription?.isAdmin && isUserAdmin(null, user) && (
           <>
-            <BillingAdminPanel onDemoActivated={() => changeDemoSubscriptionMode("active")} />
+            <BillingAdminPanel />
             <AffiliateAdminPanel />
           </>
         )}

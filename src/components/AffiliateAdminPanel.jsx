@@ -8,6 +8,7 @@ import {
   loadAffiliateOverrides,
   saveAffiliateOverrides
 } from "../services/sponsorshipService";
+import { isUserAdmin } from "../services/dbService";
 
 export default function AffiliateAdminPanel() {
   const { user, isDemo } = useAuth();
@@ -19,7 +20,10 @@ export default function AffiliateAdminPanel() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const isAuthorizedAdmin = !isDemo && isUserAdmin(null, user);
+
   useEffect(() => {
+    if (!isAuthorizedAdmin) return;
     let mounted = true;
     const init = async () => {
       setLoading(true);
@@ -36,7 +40,7 @@ export default function AffiliateAdminPanel() {
     return () => {
       mounted = false;
     };
-  }, [isDemo]);
+  }, [isDemo, isAuthorizedAdmin]);
 
   const activeCount = affiliateItems.filter((item) => isValidReferralUrl(linksMap[item.id])).length;
 
@@ -72,6 +76,10 @@ export default function AffiliateAdminPanel() {
       setSaving(false);
     }
   };
+
+  if (!isAuthorizedAdmin) {
+    return null;
+  }
 
   return (
     <div className="p-3 p-md-4 rounded-4 border bg-card mb-4">
