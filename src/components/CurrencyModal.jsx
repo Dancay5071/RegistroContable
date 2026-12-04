@@ -293,7 +293,7 @@ export default function CurrencyModal() {
                                 <span>{m.pais}</span>
                               </td>
                               <td>
-                                <span className="badge bg-light text-dark border">{m.id}</span>
+                                <span className="badge badge-theme-neutral">{m.id}</span>
                               </td>
                               <td>
                                 <strong className="text-dark">

@@ -2577,42 +2577,54 @@ html, body, .app-wrapper {
 }
 
 /* Badges y botones adaptables a todos los temas (Claro, Oscuro, Mint, Ocean, Lavender) */
+.badge.badge-warning-pastel,
 .badge-warning-pastel {
-  background-color: var(--badge-warning-bg);
-  color: var(--accent-warning);
-  border: 1px solid var(--badge-warning-border);
+  --bs-badge-color: var(--accent-warning);
+  background-color: var(--badge-warning-bg) !important;
+  color: var(--accent-warning) !important;
+  border: 1px solid var(--badge-warning-border) !important;
 }
 
+.badge.badge-success-pastel,
 .badge-success-pastel {
-  background-color: var(--badge-success-bg);
-  color: var(--accent-success);
-  border: 1px solid var(--badge-success-border);
+  --bs-badge-color: var(--accent-success);
+  background-color: var(--badge-success-bg) !important;
+  color: var(--accent-success) !important;
+  border: 1px solid var(--badge-success-border) !important;
 }
 
+.badge.badge-primary-pastel,
 .badge-primary-pastel {
-  background-color: var(--badge-primary-bg);
-  color: var(--accent-primary);
-  border: 1px solid var(--badge-primary-border);
+  --bs-badge-color: var(--accent-primary);
+  background-color: var(--badge-primary-bg) !important;
+  color: var(--accent-primary) !important;
+  border: 1px solid var(--badge-primary-border) !important;
 }
 
+.badge.badge-theme-neutral,
 .badge-theme-neutral {
-  background-color: var(--bg-card-alt);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
+  --bs-badge-color: var(--text-main);
+  background-color: var(--bg-card-alt) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
 
+.btn.btn-accent-pro,
 .btn-accent-pro {
-  background-color: var(--badge-warning-bg);
-  color: var(--text-main);
-  border: 1px solid var(--badge-warning-border);
+  --bs-btn-color: var(--text-main);
+  background-color: var(--badge-warning-bg) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--badge-warning-border) !important;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
+.btn.btn-accent-pro:hover,
+.btn.btn-accent-pro:focus-visible,
 .btn-accent-pro:hover,
 .btn-accent-pro:focus-visible {
-  background-color: rgba(245, 158, 11, 0.22);
-  color: var(--text-main);
-  border-color: var(--accent-warning);
+  background-color: rgba(245, 158, 11, 0.22) !important;
+  color: var(--text-main) !important;
+  border-color: var(--accent-warning) !important;
 }
 
 
