@@ -10,7 +10,7 @@ import { VencimientosProvider, useVencimientos } from "./context/VencimientosCon
 import { PowerBiExportProvider, usePowerBiExport } from "./context/PowerBiExportContext";
 import { SubscriptionProvider, useSubscription } from "./context/SubscriptionContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
-import { CurrencyProvider } from "./context/CurrencyContext";
+import { CurrencyProvider, useCurrency } from "./context/CurrencyContext";
 import { useArrowNavigation } from "./hooks/useArrowNavigation";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -24,6 +24,7 @@ import ScreenLockModal from "./components/ScreenLockModal";
 import SecurityAuditModal from "./components/SecurityAuditModal";
 import PowerBiExportModal from "./components/PowerBiExportModal";
 import SubscriptionModal from "./components/SubscriptionModal";
+import SponsorAdModal from "./components/SponsorAdModal";
 import FloatingActionButton from "./components/FloatingActionButton";
 import Loader from "./components/Loader";
 
@@ -73,21 +74,27 @@ function MainLayout() {
   const { showToast } = useToast();
   const { isOpen: isQuickOpen, openQuickModal, closeQuickModal } = useQuickMovement();
   const { isVencimientosModalOpen, openVencimientosModal, closeVencimientosModal } = useVencimientos();
-  const { isSubscriptionModalOpen, closeSubscriptionModal } = useSubscription();
+  const { isSubscriptionModalOpen, closeSubscriptionModal, isAdModalOpen, closeAdModal } = useSubscription();
   const { isCustomizeModalOpen, closeCustomizeModal } = useTheme();
-  const { confirmModalConfig, closeConfirmation, isAuditModalOpen, closeAuditModal } = useSecurity();
+  const { isCurrencyModalOpen, closeCurrencyModal } = useCurrency();
+  const { isLocked, isTabHidden, confirmModalConfig, closeConfirmation, isAuditModalOpen, closeAuditModal } = useSecurity();
   const { isExportOpen, closePowerBiExport } = usePowerBiExport();
 
-  const anyModalActive = Boolean(
+  const otherModalsOrLockActive = Boolean(
+    isLocked ||
+    isTabHidden ||
     confirmModalConfig ||
     isQuickOpen ||
     isVencimientosModalOpen ||
     isSubscriptionModalOpen ||
     isCustomizeModalOpen ||
+    isCurrencyModalOpen ||
     isAuditModalOpen ||
     isExportOpen ||
     isLoginModalOpen
   );
+
+  const anyModalActive = otherModalsOrLockActive || isAdModalOpen;
 
   useArrowNavigation(!anyModalActive);
 
@@ -104,26 +111,21 @@ function MainLayout() {
           closeSubscriptionModal();
         } else if (isCustomizeModalOpen) {
           closeCustomizeModal();
+        } else if (isCurrencyModalOpen) {
+          closeCurrencyModal();
         } else if (isAuditModalOpen) {
           closeAuditModal();
         } else if (isExportOpen) {
           closePowerBiExport();
         } else if (isLoginModalOpen) {
           closeLoginModal();
+        } else if (isAdModalOpen) {
+          closeAdModal();
         }
         return;
       }
 
-      const anyModalOpen = Boolean(
-        confirmModalConfig ||
-        isQuickOpen ||
-        isVencimientosModalOpen ||
-        isSubscriptionModalOpen ||
-        isCustomizeModalOpen ||
-        isAuditModalOpen ||
-        isExportOpen ||
-        isLoginModalOpen
-      );
+      const anyModalOpen = anyModalActive;
 
       if (e.altKey && !e.ctrlKey && !e.metaKey && !anyModalOpen) {
         const key = e.key.toLowerCase();
@@ -172,12 +174,17 @@ function MainLayout() {
     closeSubscriptionModal,
     isCustomizeModalOpen,
     closeCustomizeModal,
+    isCurrencyModalOpen,
+    closeCurrencyModal,
     isAuditModalOpen,
     closeAuditModal,
     isExportOpen,
     closePowerBiExport,
     isLoginModalOpen,
-    closeLoginModal
+    closeLoginModal,
+    isAdModalOpen,
+    closeAdModal,
+    anyModalActive
   ]);
 
   React.useEffect(() => {
@@ -279,6 +286,7 @@ function MainLayout() {
       <SecurityAuditModal />
       <PowerBiExportModal />
       <SubscriptionModal />
+      <SponsorAdModal isBlocked={otherModalsOrLockActive} />
       <FloatingActionButton />
     </div>
   );

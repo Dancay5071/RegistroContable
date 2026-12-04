@@ -12,6 +12,7 @@ export function SubscriptionProvider({ children }) {
     return calculateSubscription({}, null);
   });
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [isAdModalOpen, setIsAdModalOpen] = useState(false);
   const [loadingSubscription, setLoadingSubscription] = useState(true);
 
   useEffect(() => {
@@ -45,6 +46,14 @@ export function SubscriptionProvider({ children }) {
     setIsSubscriptionModalOpen(false);
   }, []);
 
+  const openAdModal = useCallback(() => {
+    setIsAdModalOpen(true);
+  }, []);
+
+  const closeAdModal = useCallback(() => {
+    setIsAdModalOpen(false);
+  }, []);
+
   const changeDemoSubscriptionMode = useCallback((mode) => {
     if (isDemo) {
       const updated = setDemoSubscription(mode);
@@ -60,6 +69,9 @@ export function SubscriptionProvider({ children }) {
         isSubscriptionModalOpen,
         openSubscriptionModal,
         closeSubscriptionModal,
+        isAdModalOpen,
+        openAdModal,
+        closeAdModal,
         changeDemoSubscriptionMode
       }}
     >
