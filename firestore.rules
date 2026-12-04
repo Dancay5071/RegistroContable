@@ -38,7 +38,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && request.auth.token.email == 'daniela.cabrera5071@gmail.com';
+      return isAuthenticated()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'daniela.cabrera5071@gmail.com';
     }
 
     function isValidTransactionType(t) {
