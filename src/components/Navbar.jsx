@@ -10,6 +10,7 @@ import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useDolar } from "../hooks/useDolar";
 import { logActivity } from "../services/auditService";
+import { getUserEmail } from "../services/dbService";
 import { formatoMoneda } from "../utils/formatters";
 import FinTrackLogo from "./FinTrackLogo";
 
@@ -297,7 +298,7 @@ export default function Navbar() {
                       <div>
                         <div className="fw-bold small dropdown-user-name">{nombreUsuario}</div>
                         <div className="text-muted" style={{ fontSize: "0.75rem" }}>
-                          {isDemo ? "Modo Demo activo" : (user?.email || user?.providerData?.[0]?.email || "daniela.cabrera5071@gmail.com")}
+                          {isDemo ? "Modo Demo activo" : (getUserEmail(user) || "daniela.cabrera5071@gmail.com")}
                         </div>
                       </div>
                     </div>

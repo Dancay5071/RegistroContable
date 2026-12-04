@@ -688,14 +688,33 @@ export const ADMIN_EMAILS = [
 ];
 
 export const ADMIN_UIDS = [
-  "ONUJ8S3ouofXHd0dhSOjqEsjuSu2"
+  "ONUJ8S3ouofXHd0dhSOjqEsjuSu2",
+  "2iGgKLkQYsUuIncCv7ZxXFnax1E2"
 ];
+
+export function getUserEmail(user = null, fallbackEmail = null) {
+  if (fallbackEmail && typeof fallbackEmail === "string" && fallbackEmail.trim()) {
+    return fallbackEmail.trim();
+  }
+  if (user?.email && typeof user.email === "string" && user.email.trim()) {
+    return user.email.trim();
+  }
+  if (Array.isArray(user?.providerData)) {
+    const providerMatch = user.providerData.find(
+      (provider) => provider?.email && typeof provider.email === "string" && provider.email.trim()
+    );
+    if (providerMatch) {
+      return providerMatch.email.trim();
+    }
+  }
+  return null;
+}
 
 export function isUserAdmin(email, user = null) {
   if (user?.uid && ADMIN_UIDS.includes(user.uid)) {
     return true;
   }
-  const candidateEmail = (email || user?.email || user?.providerData?.[0]?.email || "").toLowerCase().trim();
+  const candidateEmail = (getUserEmail(user, email) || "").toLowerCase().trim();
   if (candidateEmail && ADMIN_EMAILS.includes(candidateEmail)) {
     return true;
   }

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import { listenSubscriptionStatusUser, calculateSubscription } from "../services/dbService";
+import { listenSubscriptionStatusUser, calculateSubscription, getUserEmail } from "../services/dbService";
 import { getDemoSubscription, setDemoSubscription } from "../services/demoData";
 
 const SubscriptionContext = createContext(null);
@@ -28,7 +28,7 @@ export function SubscriptionProvider({ children }) {
     }
 
     const creationTime = user.metadata?.creationTime || null;
-    const emailToUse = user.email || user.providerData?.[0]?.email || null;
+    const emailToUse = getUserEmail(user);
     const unsubscribe = listenSubscriptionStatusUser(user.uid, creationTime, (subData) => {
       setSubscription(subData);
       setLoadingSubscription(false);

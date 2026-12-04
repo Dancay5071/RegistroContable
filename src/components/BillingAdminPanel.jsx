@@ -10,6 +10,7 @@ import {
   rejectPaymentRequestAdmin,
   activateUserProManualAdmin
 } from "../services/subscriptionService";
+import { getUserEmail, isUserAdmin } from "../services/dbService";
 
 export default function BillingAdminPanel({ onDemoActivated }) {
   const { user, isDemo } = useAuth();
@@ -82,7 +83,7 @@ export default function BillingAdminPanel({ onDemoActivated }) {
       showToast("Links de Mercado Pago y datos de cobro guardados con éxito.", "success");
     } catch (err) {
       console.error("Error guardando cobro:", err);
-      const emailInfo = user?.email || user?.providerData?.[0]?.email || "sin email";
+      const emailInfo = getUserEmail(user) || (isUserAdmin(null, user) ? `Admin UID ${user?.uid}` : "sin email");
       showToast(`Error al guardar (${emailInfo}): ${err.message || "Verifica las reglas de Firestore."}`, "error");
     } finally {
       setSavingConfig(false);
@@ -283,7 +284,7 @@ export default function BillingAdminPanel({ onDemoActivated }) {
 
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span className="text-muted" style={{ fontSize: "0.72rem" }}>
-                  Sesión: <strong>{user?.email || user?.providerData?.[0]?.email || "sin correo"}</strong>
+                  Sesión: <strong>{getUserEmail(user) || (isUserAdmin(null, user) ? "Admin verificado (sin correo en token)" : "sin correo")}</strong>
                   {user?.uid && (
                     <span className="ms-2">
                       • UID: <code className="user-select-all">{user.uid}</code>
