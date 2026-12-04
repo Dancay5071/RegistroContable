@@ -284,6 +284,11 @@ export default function BillingAdminPanel({ onDemoActivated }) {
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span className="text-muted" style={{ fontSize: "0.72rem" }}>
                   Sesión: <strong>{user?.email || user?.providerData?.[0]?.email || "sin correo"}</strong>
+                  {user?.uid && (
+                    <span className="ms-2">
+                      • UID: <code className="user-select-all">{user.uid}</code>
+                    </span>
+                  )}
                 </span>
                 <button
                   type="submit"

@@ -687,7 +687,14 @@ export const ADMIN_EMAILS = [
   "daniela.cabrera5071@gmail.com"
 ];
 
+export const ADMIN_UIDS = [
+  "ONUJ8S3ouofXHd0dhSOjqEsjuSu2"
+];
+
 export function isUserAdmin(email, user = null) {
+  if (user?.uid && ADMIN_UIDS.includes(user.uid)) {
+    return true;
+  }
   const candidateEmail = (email || user?.email || user?.providerData?.[0]?.email || "").toLowerCase().trim();
   if (candidateEmail && ADMIN_EMAILS.includes(candidateEmail)) {
     return true;
