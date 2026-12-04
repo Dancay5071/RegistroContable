@@ -409,7 +409,110 @@ export default function ConsultarGasto() {
                 </span>
               </div>
 
-              <div className="table-responsive">
+              <div className="d-md-none d-flex flex-column gap-2 mb-3">
+                {gastosFiltrados.length === 0 ? (
+                  <div className="text-center text-muted py-4 small border rounded-4">
+                    No se encontraron gastos que coincidan con los filtros aplicados.
+                  </div>
+                ) : (
+                  gastosFiltrados.map((gasto, index) => {
+                    const cat = getCategoriaGasto(gasto.categoria);
+                    const esPendiente = gasto.estadoPago === "pendiente";
+                    const dias = getDiasRestantes(gasto.fechaVencimiento);
+                    const cardVariant = esPendiente
+                      ? (dias !== null && dias < 0 ? "mobile-tx-card-danger" : "mobile-tx-card-warning")
+                      : "";
+                    return (
+                      <div key={gasto.id || index} className={`mobile-tx-card shadow-sm ${cardVariant}`}>
+                        <div className="d-flex align-items-start justify-content-between gap-2">
+                          <div className="d-flex align-items-center gap-2 min-width-0">
+                            <div
+                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                              style={{ width: "32px", height: "32px", backgroundColor: cat.bg, color: cat.color }}
+                              title={cat.nombre}
+                            >
+                              <i className={`bi ${cat.icon}`}></i>
+                            </div>
+                            <div className="min-width-0">
+                              <div className="fw-semibold text-dark small text-truncate">{gasto.descripcion}</div>
+                              <div className="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                <span
+                                  className="badge px-2 py-0 rounded-pill"
+                                  style={{
+                                    backgroundColor: cat.bg,
+                                    color: cat.color,
+                                    border: `1px solid ${cat.border}`,
+                                    fontSize: "0.68rem"
+                                  }}
+                                >
+                                  {cat.nombre}
+                                </span>
+                                {esPendiente ? (
+                                  <span
+                                    className={`badge px-2 py-0 rounded-pill ${dias !== null && dias < 0 ? 'bg-danger text-white' : (dias === 0 ? 'bg-warning text-dark' : 'bg-warning bg-opacity-25 text-warning-emphasis border border-warning')}`}
+                                    style={{ fontSize: "0.68rem" }}
+                                  >
+                                    {dias !== null && dias < 0 ? `Vencido (${Math.abs(dias)}d)` : (dias === 0 ? 'Vence hoy' : `Vence ${formatoFechaVencimiento(gasto.fechaVencimiento)}`)}
+                                  </span>
+                                ) : (
+                                  gasto.fechaVencimiento && (
+                                    <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-0 rounded-pill" style={{ fontSize: "0.66rem" }}>
+                                      <i className="bi bi-check2 me-1"></i> Pagado
+                                    </span>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className={`text-danger fw-bold tabular-nums text-nowrap flex-shrink-0 ${isPrivate ? "privacy-masked" : ""}`}>
+                            {maskAmount(formatoMoneda(gasto.monto))}
+                          </div>
+                        </div>
+
+                        <div className="d-flex align-items-center justify-content-end gap-2 mt-2 pt-2 border-top border-opacity-25">
+                          {esPendiente && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-success rounded-pill px-2 py-0 shadow-sm me-auto"
+                              onClick={() => handlePagarItem(gasto)}
+                              aria-label={`Pagar gasto ${gasto.descripcion} por ${formatoMoneda(gasto.monto)}`}
+                            >
+                              <i className="bi bi-check2-circle me-1"></i> Pagar
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Editar"
+                            aria-label={`Editar gasto ${gasto.descripcion} por ${formatoMoneda(gasto.monto)}`}
+                            onClick={() => handleOpenEdit(gasto)}
+                          >
+                            <i className="bi bi-pencil-fill text-warning"></i>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Eliminar"
+                            aria-label={`Eliminar gasto ${gasto.descripcion} por ${formatoMoneda(gasto.monto)}`}
+                            onClick={() => handleEliminarGasto(gasto)}
+                          >
+                            <i className="bi bi-trash3-fill text-danger"></i>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                <div className="mobile-tx-card d-flex align-items-center justify-content-between bg-card-alt">
+                  <span className="fw-bold small">Total ({gastosFiltrados.length})</span>
+                  <span className={`fw-bold text-danger tabular-nums ${isPrivate ? "privacy-masked" : ""}`}>
+                    {maskAmount(formatoMoneda(sumaGastos))}
+                  </span>
+                </div>
+              </div>
+
+              <div className="table-responsive d-none d-md-block">
                 <table className="table table-hover align-middle">
                   <thead>
                     <tr>

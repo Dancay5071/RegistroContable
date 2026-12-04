@@ -26,6 +26,7 @@ import PowerBiExportModal from "./components/PowerBiExportModal";
 import SubscriptionModal from "./components/SubscriptionModal";
 import SponsorAdModal from "./components/SponsorAdModal";
 import FloatingActionButton from "./components/FloatingActionButton";
+import MobileBottomNav from "./components/MobileBottomNav";
 import Loader from "./components/Loader";
 
 const Home = lazy(() => import("./pages/Home"));
@@ -205,7 +206,7 @@ function MainLayout() {
   }, [showToast]);
 
   return (
-    <div className="app-wrapper">
+    <div className={`app-wrapper ${user ? "has-mobile-bottom-nav" : ""}`}>
       <a href="#main-content" className="skip-link">
         Saltar al contenido principal
       </a>
@@ -288,6 +289,7 @@ function MainLayout() {
       <SubscriptionModal />
       <SponsorAdModal isBlocked={otherModalsOrLockActive} />
       <FloatingActionButton />
+      <MobileBottomNav />
     </div>
   );
 }

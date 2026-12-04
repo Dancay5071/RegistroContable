@@ -323,7 +323,79 @@ export default function ConsultarIngreso() {
                 </div>
               </div>
 
-              <div className="table-responsive">
+              <div className="d-md-none d-flex flex-column gap-2 mb-3">
+                {ingresosFiltrados.length === 0 ? (
+                  <div className="text-center text-muted py-4 small border rounded-4">
+                    No se encontraron ingresos que coincidan con los filtros aplicados.
+                  </div>
+                ) : (
+                  ingresosFiltrados.map((ingreso, index) => {
+                    const cat = getCategoriaIngreso(ingreso.categoria);
+                    return (
+                      <div key={ingreso.id || index} className="mobile-tx-card shadow-sm">
+                        <div className="d-flex align-items-start justify-content-between gap-2">
+                          <div className="d-flex align-items-center gap-2 min-width-0">
+                            <div
+                              className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                              style={{ width: "32px", height: "32px", backgroundColor: cat.bg, color: cat.color }}
+                              title={cat.nombre}
+                            >
+                              <i className={`bi ${cat.icon}`}></i>
+                            </div>
+                            <div className="min-width-0">
+                              <div className="fw-semibold text-dark small text-truncate">{ingreso.descripcion}</div>
+                              <span
+                                className="badge px-2 py-0 rounded-pill mt-1"
+                                style={{
+                                  backgroundColor: cat.bg,
+                                  color: cat.color,
+                                  border: `1px solid ${cat.border}`,
+                                  fontSize: "0.68rem"
+                                }}
+                              >
+                                {cat.nombre}
+                              </span>
+                            </div>
+                          </div>
+                          <div className={`text-success fw-bold tabular-nums text-nowrap flex-shrink-0 ${isPrivate ? "privacy-masked" : ""}`}>
+                            {maskAmount(formatoMoneda(ingreso.monto))}
+                          </div>
+                        </div>
+
+                        <div className="d-flex align-items-center justify-content-end gap-2 mt-2 pt-2 border-top border-opacity-25">
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Editar"
+                            aria-label={`Editar ingreso ${ingreso.descripcion} por ${formatoMoneda(ingreso.monto)}`}
+                            onClick={() => handleOpenEdit(ingreso)}
+                          >
+                            <i className="bi bi-pencil-fill text-warning"></i>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm py-0 px-2"
+                            title="Eliminar"
+                            aria-label={`Eliminar ingreso ${ingreso.descripcion} por ${formatoMoneda(ingreso.monto)}`}
+                            onClick={() => handleEliminarIngreso(ingreso)}
+                          >
+                            <i className="bi bi-trash3-fill text-danger"></i>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+
+                <div className="mobile-tx-card d-flex align-items-center justify-content-between bg-card-alt">
+                  <span className="fw-bold small">Total ({ingresosFiltrados.length})</span>
+                  <span className={`fw-bold text-success tabular-nums ${isPrivate ? "privacy-masked" : ""}`}>
+                    {maskAmount(formatoMoneda(sumaIngresos))}
+                  </span>
+                </div>
+              </div>
+
+              <div className="table-responsive d-none d-md-block">
                 <table className="table table-hover align-middle">
                   <thead>
                     <tr>

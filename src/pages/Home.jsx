@@ -27,6 +27,9 @@ export default function Home() {
   const { subscription, openSubscriptionModal } = useSubscription();
   const { showToast } = useToast();
   const [fecha, setFecha] = useState(getFechaHoy(window.innerWidth < 768));
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 992);
+  const [mobileChartTab, setMobileChartTab] = useState("gastos");
   const [ultimasTransacciones, setUltimasTransacciones] = useState([]);
   const [gastosMes, setGastosMes] = useState([]);
   const [resumenAnual, setResumenAnual] = useState(null);
@@ -38,7 +41,10 @@ export default function Home() {
 
   useEffect(() => {
     const handleResize = () => {
-      setFecha(getFechaHoy(window.innerWidth < 768));
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      setIsDesktop(window.innerWidth >= 992);
+      setFecha(getFechaHoy(mobile));
     };
 
     window.addEventListener("resize", handleResize);
@@ -124,12 +130,12 @@ export default function Home() {
       ) : (
         <div className="w-100" style={{ maxWidth: "1020px" }}>
           {subscription?.isExpired && (
-            <div className="alert alert-warning border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2 p-3">
+            <div className="alert alert-warning border-0 rounded-4 shadow-sm mb-3 mb-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 p-sm-3">
               <div className="d-flex align-items-center gap-2">
-                <i className="bi bi-shield-exclamation text-warning fs-3"></i>
+                <i className="bi bi-shield-exclamation text-warning fs-4 fs-md-3"></i>
                 <div>
                   <div className="fw-bold small text-dark">Modo Solo Lectura Activo</div>
-                  <div className="small text-muted">
+                  <div className="small text-muted d-none d-sm-block">
                     Tu periodo de prueba de 60 días ha concluido. Tus datos y reportes continúan seguros y accesibles.
                   </div>
                 </div>
@@ -138,19 +144,21 @@ export default function Home() {
                 className="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-bold shadow-sm"
                 onClick={openSubscriptionModal}
               >
-                <i className="bi bi-stars me-1"></i> Activar FinTrack Pro
+                <i className="bi bi-stars me-1"></i> Activar Pro
               </button>
             </div>
           )}
 
           {subscription?.status === "trial" && subscription?.daysLeft <= 7 && subscription?.daysLeft > 0 && (
-            <div className="alert alert-warning border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2 p-3">
+            <div className="alert alert-warning border-0 rounded-4 shadow-sm mb-3 mb-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 p-sm-3">
               <div className="d-flex align-items-center gap-2">
-                <i className="bi bi-hourglass-split text-warning fs-3"></i>
+                <i className="bi bi-hourglass-split text-warning fs-4 fs-md-3"></i>
                 <div>
-                  <div className="fw-bold small text-dark">Tu prueba gratuita finaliza pronto</div>
-                  <div className="small text-muted">
-                    Te quedan {subscription.daysLeft} {subscription.daysLeft === 1 ? "día" : "días"} de tus 60 días de prueba. Elige tu plan para continuar sin interrupciones.
+                  <div className="fw-bold small text-dark">
+                    Prueba finaliza en {subscription.daysLeft} {subscription.daysLeft === 1 ? "día" : "días"}
+                  </div>
+                  <div className="small text-muted d-none d-sm-block">
+                    Elige tu plan para continuar sin interrupciones cuando terminen tus 60 días de prueba.
                   </div>
                 </div>
               </div>
@@ -158,14 +166,14 @@ export default function Home() {
                 className="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-bold shadow-sm"
                 onClick={openSubscriptionModal}
               >
-                <i className="bi bi-stars me-1"></i> Ver Planes Pro
+                <i className="bi bi-stars me-1"></i> Ver Planes
               </button>
             </div>
           )}
 
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-            <div>
-              <h1 className="h4 fw-bold text-dark mb-1">
+          <div className="d-flex align-items-center justify-content-between gap-2 mb-3 mb-md-4">
+            <div className="min-width-0">
+              <h1 className="h4 fw-bold text-dark mb-0 mb-md-1 text-truncate">
                 {user?.displayName ? `Hola, ${user.displayName.split(" ")[0]}` : (
                   user?.email ? (() => {
                     const raw = user.email.split("@")[0].split(".")[0].replace(/[0-9]/g, "");
@@ -173,19 +181,19 @@ export default function Home() {
                   })() : (isDemo ? "Hola, Daniela" : "Panel Financiero")
                 )}
               </h1>
-              <p className="text-muted small mb-0">Resumen de tus saldos y actividad mensual</p>
+              <p className="text-muted small mb-0 d-none d-md-block">Resumen de tus saldos y actividad mensual</p>
             </div>
-            <div className="d-flex align-items-center gap-2 flex-wrap">
+            <div className="d-flex align-items-center gap-2 flex-shrink-0">
               <Link 
                 to="/calendario" 
-                className="btn btn-sm btn-primary rounded-pill px-3 shadow-sm d-flex align-items-center gap-1 fw-semibold"
+                className="btn btn-sm btn-primary rounded-pill px-3 shadow-sm d-none d-md-flex align-items-center gap-1 fw-semibold"
                 title="Abrir vista de calendario financiero"
               >
                 <i className="bi bi-calendar3"></i>
                 <span>Calendario</span>
               </Link>
               <div 
-                className="badge shadow-sm border px-3 py-2 fw-medium rounded-pill d-flex align-items-center gap-1" 
+                className="badge shadow-sm border px-2 px-md-3 py-2 fw-medium rounded-pill d-flex align-items-center gap-1" 
                 style={{ backgroundColor: "var(--bg-card)", color: "var(--text-main)", borderColor: "var(--border-subtle)" }}
               >
                 <i className="bi bi-calendar-check text-muted"></i>
@@ -195,14 +203,17 @@ export default function Home() {
           </div>
 
           {isDemo && (
-            <div className="alert bg-warning bg-opacity-10 border border-warning text-dark d-flex align-items-center justify-content-between p-3 rounded-3 mb-4 shadow-sm">
-              <div className="d-flex align-items-center gap-2">
-                <i className="bi bi-info-circle-fill text-warning fs-5"></i>
-                <span className="small">Estás explorando en <strong>Modo Demo</strong> (los cambios se guardan localmente).</span>
+            <div className="alert bg-warning bg-opacity-10 border border-warning text-dark d-flex align-items-center justify-content-between gap-2 p-2 p-md-3 rounded-3 mb-3 mb-md-4 shadow-sm">
+              <div className="d-flex align-items-center gap-2 min-width-0">
+                <i className="bi bi-info-circle-fill text-warning fs-5 flex-shrink-0"></i>
+                <span className="small text-truncate">
+                  <strong>Modo Demo</strong>
+                  <span className="d-none d-sm-inline"> (los cambios se guardan localmente)</span>
+                </span>
               </div>
               <button 
                 type="button" 
-                className="btn btn-sm btn-outline-dark"
+                className="btn btn-sm btn-outline-dark flex-shrink-0"
                 onClick={handleResetDemo}
               >
                 <i className="bi bi-arrow-counterclockwise me-1"></i> Reiniciar
@@ -210,10 +221,10 @@ export default function Home() {
             </div>
           )}
 
-          <div className="row g-3 mb-4">
-            <div className="col-12 col-md-6">
-              <div className="hero-balance-card hero-saldo p-4 rounded-4 shadow-sm">
-                <div className="d-flex align-items-center justify-content-between mb-2">
+          <div className="row g-2 g-md-3 mb-3 mb-md-4">
+            <div className="col-6">
+              <div className="hero-balance-card hero-saldo p-3 p-md-4 rounded-4 shadow-sm h-100">
+                <div className="d-flex align-items-center justify-content-between mb-1 mb-md-2">
                   <div className="kpi-title text-success mb-0">Saldo Disponible</div>
                   <button 
                     type="button" 
@@ -225,19 +236,19 @@ export default function Home() {
                     <i className={`bi ${isPrivate ? "bi-eye-slash-fill text-warning" : "bi-eye"}`}></i>
                   </button>
                 </div>
-                <div className={`kpi-amount mb-2 ${isPrivate ? "privacy-masked" : ""}`}>
+                <div className={`kpi-amount tabular-nums mb-0 mb-md-2 ${isPrivate ? "privacy-masked" : ""}`}>
                   {maskAmount(formatoMoneda(montoActual))}
                 </div>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-none d-sm-flex align-items-center gap-2">
                   <span className="dot dot-green"></span>
                   <span className="text-muted small">Actualizado en tiempo real</span>
                 </div>
               </div>
             </div>
 
-            <div className="col-12 col-md-6">
-              <div className="hero-balance-card hero-ahorro p-4 rounded-4 shadow-sm">
-                <div className="d-flex align-items-center justify-content-between mb-2">
+            <div className="col-6">
+              <div className="hero-balance-card hero-ahorro p-3 p-md-4 rounded-4 shadow-sm h-100">
+                <div className="d-flex align-items-center justify-content-between mb-1 mb-md-2">
                   <div className="kpi-title text-warning mb-0">Total Ahorrado</div>
                   <button 
                     type="button" 
@@ -249,10 +260,10 @@ export default function Home() {
                     <i className={`bi ${isPrivate ? "bi-eye-slash-fill text-warning" : "bi-eye"}`}></i>
                   </button>
                 </div>
-                <div className={`kpi-amount mb-2 ${isPrivate ? "privacy-masked" : ""}`}>
+                <div className={`kpi-amount tabular-nums mb-0 mb-md-2 ${isPrivate ? "privacy-masked" : ""}`}>
                   {maskAmount(formatoMoneda(totalAhorros))}
                 </div>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-none d-sm-flex align-items-center gap-2">
                   <span className="dot dot-amber"></span>
                   <span className="text-muted small">Fondo acumulado en ARS</span>
                 </div>
@@ -260,114 +271,195 @@ export default function Home() {
             </div>
           </div>
 
+          <div className="row g-2 mb-3 d-md-none">
+            <div className="col-3">
+              <button
+                type="button"
+                className="mobile-quick-action-btn w-100"
+                onClick={() => openQuickModal("gasto")}
+              >
+                <span className="mobile-quick-action-icon bg-danger bg-opacity-10 text-danger">
+                  <i className="bi bi-dash-circle-fill"></i>
+                </span>
+                <span>Gasto</span>
+              </button>
+            </div>
+            <div className="col-3">
+              <button
+                type="button"
+                className="mobile-quick-action-btn w-100"
+                onClick={() => openQuickModal("ingreso")}
+              >
+                <span className="mobile-quick-action-icon bg-success bg-opacity-10 text-success">
+                  <i className="bi bi-plus-circle-fill"></i>
+                </span>
+                <span>Ingreso</span>
+              </button>
+            </div>
+            <div className="col-3">
+              <Link to="/ahorros" className="mobile-quick-action-btn w-100 text-decoration-none">
+                <span className="mobile-quick-action-icon bg-warning bg-opacity-10 text-warning">
+                  <i className="bi bi-piggy-bank-fill"></i>
+                </span>
+                <span>Ahorrar</span>
+              </Link>
+            </div>
+            <div className="col-3">
+              <Link to="/calendario" className="mobile-quick-action-btn w-100 text-decoration-none">
+                <span className="mobile-quick-action-icon bg-primary bg-opacity-10 text-primary">
+                  <i className="bi bi-calendar3"></i>
+                </span>
+                <span>Agenda</span>
+              </Link>
+            </div>
+          </div>
+
           {vencimientos.length > 0 && (
             <div 
-              className={`p-3 p-md-4 rounded-4 border shadow-sm mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 ${vencidos.length > 0 ? 'border-danger' : 'border-warning'}`}
+              className={`p-3 p-md-4 rounded-4 border shadow-sm mb-3 mb-md-4 d-flex align-items-center justify-content-between gap-2 gap-md-3 ${vencidos.length > 0 ? 'border-danger' : 'border-warning'}`}
               style={{ 
                 backgroundColor: vencidos.length > 0 ? "var(--badge-danger-bg)" : "var(--badge-warning-bg)",
                 borderColor: vencidos.length > 0 ? "var(--badge-danger-border)" : "var(--badge-warning-border)"
               }}
             >
-              <div className="d-flex align-items-start gap-3">
+              <div className="d-flex align-items-center gap-2 gap-md-3 min-width-0">
                 <div 
-                  className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                  className="rounded-circle d-none d-sm-flex align-items-center justify-content-center flex-shrink-0"
                   style={{ 
-                    width: "44px", 
-                    height: "44px", 
+                    width: "42px", 
+                    height: "42px", 
                     backgroundColor: vencidos.length > 0 ? "#ef4444" : "#f59e0b", 
                     color: "#ffffff" 
                   }}
                 >
                   <i className={`bi ${vencidos.length > 0 ? "bi-exclamation-triangle-fill" : "bi-clock-history"} fs-5`}></i>
                 </div>
-                <div>
+                <div className="min-width-0">
                   <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <h6 className="fw-bold mb-0 text-dark">
-                      {vencidos.length > 0 ? "¡Atención! Tienes pagos vencidos" : "Vencimientos y facturas próximas"}
+                    <h6 className="fw-bold mb-0 text-dark small">
+                      {vencidos.length > 0 ? "Pagos vencidos" : "Próximos vencimientos"}
                     </h6>
-                    <span className={`badge rounded-pill ${vencidos.length > 0 ? 'bg-danger text-white' : 'bg-warning text-dark'}`}>
+                    <span className={`badge rounded-pill ${vencidos.length > 0 ? 'bg-danger text-white' : 'bg-warning text-dark'}`} style={{ fontSize: "0.7rem" }}>
                       {vencimientos.length} {vencimientos.length === 1 ? 'pendiente' : 'pendientes'}
                     </span>
                   </div>
-                  <p className="small text-muted mb-0">
+                  <p className="small text-muted mb-0 text-truncate">
                     {vencidos.length > 0 
-                      ? `${vencidos.length} ${vencidos.length === 1 ? 'pago vencido' : 'pagos vencidos'} por ${maskAmount(formatoMoneda(totalVencido))}. Evita recargos e interrupción de servicios.`
-                      : `Total de ${maskAmount(formatoMoneda(totalPendiente))} a pagar este mes. Mantén tus cuentas al día.`}
+                      ? `${maskAmount(formatoMoneda(totalVencido))} vencido.`
+                      : `${maskAmount(formatoMoneda(totalPendiente))} por pagar este mes.`}
+                    <span className="d-none d-md-inline">
+                      {vencidos.length > 0 ? " Evita recargos e interrupción de servicios." : " Mantén tus cuentas al día."}
+                    </span>
                   </p>
                 </div>
               </div>
 
-              <div className="d-flex align-items-center gap-2 flex-shrink-0">
+              <div className="d-flex align-items-center flex-shrink-0">
                 <button 
                   type="button" 
-                  className="btn btn-sm btn-dark rounded-pill px-3 fw-semibold shadow-sm"
+                  className="btn btn-sm btn-dark rounded-pill px-3 fw-semibold shadow-sm text-nowrap"
                   onClick={openVencimientosModal}
                 >
-                  <i className="bi bi-eye me-1"></i> Ver Pagos ({vencimientos.length})
+                  <i className="bi bi-eye me-1"></i>
+                  <span className="d-none d-sm-inline">Ver Pagos ({vencimientos.length})</span>
+                  <span className="d-sm-none">Ver ({vencimientos.length})</span>
                 </button>
               </div>
             </div>
           )}
 
-          <div className="row g-3 mb-4">
-            <div className="col-12 col-lg-5">
-              <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
-                <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                  <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-                    <i className="bi bi-pie-chart text-danger"></i> Gastos de {mesActual}
-                  </h5>
-                  <Link to="/gastos/consultar" className="small text-decoration-none fw-semibold text-primary">
-                    Detalle <i className="bi bi-arrow-right"></i>
-                  </Link>
-                </div>
+          {!isDesktop && (
+            <div className="mobile-chart-tabs d-flex p-1 rounded-pill border mb-2" role="tablist" aria-label="Selector de gráfico">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileChartTab === "gastos"}
+                className={`btn btn-sm flex-fill rounded-pill fw-semibold ${mobileChartTab === "gastos" ? "mobile-chart-tab-active" : "text-muted"}`}
+                onClick={() => setMobileChartTab("gastos")}
+              >
+                <i className="bi bi-pie-chart text-danger me-1"></i> Gastos ({mesActual})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileChartTab === "evolucion"}
+                className={`btn btn-sm flex-fill rounded-pill fw-semibold ${mobileChartTab === "evolucion" ? "mobile-chart-tab-active" : "text-muted"}`}
+                onClick={() => setMobileChartTab("evolucion")}
+              >
+                <i className="bi bi-bar-chart-line text-success me-1"></i> Evolución {anioActual}
+              </button>
+            </div>
+          )}
 
-                <div className={`flex-grow-1 d-flex align-items-center justify-content-center ${isPrivate ? "privacy-blur" : ""}`} style={{ minHeight: "260px" }}>
-                  {loadingAnalytics ? (
-                    <div className="text-center text-muted small py-4">
-                      <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                      Cargando gráfico...
-                    </div>
-                  ) : (
-                    <ExpenseCategoryChart gastos={gastosMes} mes={mesActual} anio={anioActual} />
-                  )}
+          <div className="row g-3 mb-3 mb-md-4">
+            {(isDesktop || mobileChartTab === "gastos") && (
+              <div className="col-12 col-lg-5">
+                <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
+                  <div className="d-flex align-items-center justify-content-between mb-2 mb-md-3 border-bottom pb-2">
+                    <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+                      <i className="bi bi-pie-chart text-danger"></i> Gastos de {mesActual}
+                    </h5>
+                    <Link to="/gastos/consultar" className="small text-decoration-none fw-semibold text-primary">
+                      Detalle <i className="bi bi-arrow-right"></i>
+                    </Link>
+                  </div>
+
+                  <div
+                    className={`flex-grow-1 d-flex align-items-center justify-content-center ${isPrivate ? "privacy-blur" : ""}`}
+                    style={{ minHeight: isDesktop ? "260px" : "215px" }}
+                  >
+                    {loadingAnalytics ? (
+                      <div className="text-center text-muted small py-4">
+                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                        Cargando gráfico...
+                      </div>
+                    ) : (
+                      <ExpenseCategoryChart gastos={gastosMes} mes={mesActual} anio={anioActual} />
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="col-12 col-lg-7">
-              <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
-                <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                  <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-                    <i className="bi bi-bar-chart-line text-success"></i> Evolución Mensual — {anioActual}
-                  </h5>
-                  <Link to="/resumen" className="small text-decoration-none fw-semibold text-primary">
-                    Matriz Anual <i className="bi bi-arrow-right"></i>
-                  </Link>
-                </div>
+            {(isDesktop || mobileChartTab === "evolucion") && (
+              <div className="col-12 col-lg-7">
+                <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
+                  <div className="d-flex align-items-center justify-content-between mb-2 mb-md-3 border-bottom pb-2">
+                    <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+                      <i className="bi bi-bar-chart-line text-success"></i> Evolución Mensual — {anioActual}
+                    </h5>
+                    <Link to="/resumen" className="small text-decoration-none fw-semibold text-primary">
+                      Matriz Anual <i className="bi bi-arrow-right"></i>
+                    </Link>
+                  </div>
 
-                <div className={`flex-grow-1 ${isPrivate ? "privacy-blur" : ""}`} style={{ minHeight: "260px" }}>
-                  {loadingAnalytics ? (
-                    <div className="text-center text-muted small py-4">
-                      <span className="spinner-border spinner-border-sm me-2" role="status"></span>
-                      Cargando comparativa...
-                    </div>
-                  ) : (
-                    <MonthlyComparisonChart 
-                      ingresosMensuales={resumenAnual?.ingresosMensuales || []}
-                      gastosMensuales={resumenAnual?.gastosMensuales || []}
-                      ahorrosMensuales={resumenAnual?.ahorrosMensuales || []}
-                      anio={anioActual}
-                    />
-                  )}
+                  <div
+                    className={`flex-grow-1 ${isPrivate ? "privacy-blur" : ""}`}
+                    style={{ minHeight: isDesktop ? "260px" : "215px" }}
+                  >
+                    {loadingAnalytics ? (
+                      <div className="text-center text-muted small py-4">
+                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                        Cargando comparativa...
+                      </div>
+                    ) : (
+                      <MonthlyComparisonChart 
+                        ingresosMensuales={resumenAnual?.ingresosMensuales || []}
+                        gastosMensuales={resumenAnual?.gastosMensuales || []}
+                        ahorrosMensuales={resumenAnual?.ahorrosMensuales || []}
+                        anio={anioActual}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
           <SponsorBanner placement="dashboard" />
 
-          <div className="principal p-3 p-md-4 rounded-4 shadow-sm border mb-4">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+          <div className="principal p-3 p-md-4 rounded-4 shadow-sm border mb-3 mb-md-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 mb-md-3 border-bottom pb-2">
               <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2 text-nowrap">
                 <i className="bi bi-clock-history text-primary"></i> Últimos Movimientos
               </h5>
@@ -401,38 +493,38 @@ export default function Home() {
               </div>
             ) : (
               <div className="list-group list-group-flush">
-                {ultimasTransacciones.map((tx, idx) => {
+                {(isMobile ? ultimasTransacciones.slice(0, 4) : ultimasTransacciones).map((tx, idx) => {
                   const esIngreso = tx.tipo === "ingreso";
                   const cat = esIngreso ? getCategoriaIngreso(tx.categoria) : getCategoriaGasto(tx.categoria);
                   return (
                     <div 
                       key={tx.id || idx}
-                      className="list-group-item d-flex align-items-center justify-content-between px-0 py-2 border-bottom"
+                      className="list-group-item d-flex align-items-center justify-content-between gap-2 px-0 py-2 border-bottom"
                       style={{ backgroundColor: "transparent" }}
                     >
-                      <div className="d-flex align-items-center gap-3">
+                      <div className="d-flex align-items-center gap-2 gap-sm-3 min-width-0">
                         <div 
-                          className="rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                          style={{ width: "38px", height: "38px", backgroundColor: cat.bg, color: cat.color }}
+                          className="rounded-circle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
+                          style={{ width: isMobile ? "34px" : "38px", height: isMobile ? "34px" : "38px", backgroundColor: cat.bg, color: cat.color }}
                         >
                           <i className={`bi ${cat.icon} fs-6`}></i>
                         </div>
-                        <div>
-                          <div className="fw-semibold text-dark small">{tx.descripcion}</div>
-                          <div className="d-flex align-items-center gap-2">
+                        <div className="min-width-0">
+                          <div className="fw-semibold text-dark small text-truncate">{tx.descripcion}</div>
+                          <div className="d-flex align-items-center gap-2 flex-wrap">
                             <span 
                               className="badge px-2 py-0 rounded-pill"
                               style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}`, fontSize: "0.7rem" }}
                             >
                               {cat.nombre}
                             </span>
-                            <span className="text-muted small" style={{ fontSize: "0.75rem" }}>
-                              {tx.mes} {tx.anio}
+                            <span className="text-muted small" style={{ fontSize: "0.72rem" }}>
+                              {isMobile && tx.anio === anioActual ? tx.mes : `${tx.mes} ${tx.anio}`}
                             </span>
                           </div>
                         </div>
                       </div>
-                      <div className={`fw-bold ${esIngreso ? "text-success" : "text-danger"} ${isPrivate ? "privacy-masked" : ""}`}>
+                      <div className={`fw-bold tabular-nums text-nowrap flex-shrink-0 ${esIngreso ? "text-success" : "text-danger"} ${isPrivate ? "privacy-masked" : ""}`}>
                         {maskAmount(`${esIngreso ? "+" : "-"}${formatoMoneda(tx.monto)}`)}
                       </div>
                     </div>
@@ -441,7 +533,7 @@ export default function Home() {
               </div>
             )}
 
-            <div className="d-flex flex-wrap justify-content-center gap-3 pt-3 mt-2 border-top">
+            <div className="d-none d-md-flex flex-wrap justify-content-center gap-3 pt-3 mt-2 border-top">
               <Link to="/gastos/consultar" className="btn btn-sm btn-outline-secondary rounded-pill px-3">
                 <i className="bi bi-receipt me-1"></i> Ver todos los Gastos
               </Link>
@@ -458,6 +550,29 @@ export default function Home() {
               >
                 <i className="bi bi-file-earmark-bar-graph-fill text-warning"></i> Power BI Hub
               </button>
+            </div>
+
+            <div className="row g-2 pt-3 mt-2 border-top d-md-none">
+              <div className="col-6">
+                <Link to="/gastos/consultar" className="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                  <i className="bi bi-receipt me-1"></i> Gastos
+                </Link>
+              </div>
+              <div className="col-6">
+                <Link to="/ingresos/consultar" className="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                  <i className="bi bi-cash-coin me-1"></i> Ingresos
+                </Link>
+              </div>
+              <div className="col-6">
+                <Link to="/resumen" className="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                  <i className="bi bi-bar-chart me-1"></i> Resumen
+                </Link>
+              </div>
+              <div className="col-6">
+                <Link to="/ahorros" className="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                  <i className="bi bi-piggy-bank me-1"></i> Ahorros
+                </Link>
+              </div>
             </div>
           </div>
         </div>

@@ -11,7 +11,7 @@ export default function FloatingActionButton() {
   return (
     <button
       type="button"
-      className="btn btn-success btn-fab shadow-lg rounded-circle d-flex align-items-center justify-content-center"
+      className="btn btn-success btn-fab shadow-lg rounded-circle d-none d-md-flex align-items-center justify-content-center"
       onClick={() => openQuickModal("gasto")}
       title="Nuevo movimiento rápido (Alt + N)"
       aria-label="Nuevo movimiento rápido (Alt + N)"
