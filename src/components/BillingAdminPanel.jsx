@@ -82,7 +82,8 @@ export default function BillingAdminPanel({ onDemoActivated }) {
       showToast("Links de Mercado Pago y datos de cobro guardados con éxito.", "success");
     } catch (err) {
       console.error("Error guardando cobro:", err);
-      showToast(`Error al guardar configuración: ${err.message || "Verifica las reglas de Firestore."}`, "error");
+      const emailInfo = user?.email || user?.providerData?.[0]?.email || "sin email";
+      showToast(`Error al guardar (${emailInfo}): ${err.message || "Verifica las reglas de Firestore."}`, "error");
     } finally {
       setSavingConfig(false);
     }
@@ -280,7 +281,10 @@ export default function BillingAdminPanel({ onDemoActivated }) {
                 </div>
               </div>
 
-              <div className="d-flex justify-content-end">
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span className="text-muted" style={{ fontSize: "0.72rem" }}>
+                  Sesión: <strong>{user?.email || user?.providerData?.[0]?.email || "sin correo"}</strong>
+                </span>
                 <button
                   type="submit"
                   className="btn btn-primary btn-sm rounded-pill px-4 fw-semibold shadow-sm"
