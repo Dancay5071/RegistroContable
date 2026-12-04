@@ -950,7 +950,8 @@ body {
   .fintrack-brand-text {
     font-size: 1.05rem !important;
   }
-  .btn-notification-bell {
+  .btn-notification-bell,
+  #navbar .btn-privacy-toggle {
     width: 34px !important;
     height: 34px !important;
     font-size: 0.95rem !important;
@@ -2254,10 +2255,10 @@ html, body, .app-wrapper {
 
 @media (max-width: 991.98px) {
   .navbar-collapse {
-    max-height: calc(100vh - 75px);
+    max-height: calc(100vh - 140px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 2rem;
+    padding-bottom: 0.75rem;
   }
 }
 
@@ -2508,6 +2509,70 @@ html, body, .app-wrapper {
   .mobile-bottom-nav {
     display: none !important;
   }
+}
+
+/* Menú responsive refinado */
+.mobile-drawer-body {
+  padding-bottom: 0.25rem;
+}
+
+.mobile-drawer-profile-card {
+  background-color: var(--bg-card-alt);
+  border-color: var(--border-subtle) !important;
+}
+
+.mobile-drawer-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.mobile-drawer-tile.active {
+  border-color: var(--accent-success);
+  background-color: var(--badge-success-bg);
+}
+
+.mobile-drawer-tile:active {
+  transform: scale(0.98);
+}
+
+.mobile-menu-group {
+  background-color: var(--bg-card);
+  border-color: var(--border-subtle) !important;
+}
+
+.mobile-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.9rem;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.mobile-menu-row:last-child {
+  border-bottom: none;
+}
+
+.mobile-menu-row:active,
+.mobile-menu-row:hover {
+  background-color: var(--bg-card-alt);
 }
 
 

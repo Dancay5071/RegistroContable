@@ -33,6 +33,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const navbarRef = useRef(null);
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
 
@@ -40,6 +41,9 @@ export default function Navbar() {
     const handleClickOutside = (event) => {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setUserMenuOpen(false);
+      }
+      if (navbarRef.current && !navbarRef.current.contains(event.target)) {
+        setIsOpen(false);
       }
     };
     const handleKeyDown = (event) => {
@@ -93,7 +97,7 @@ export default function Navbar() {
   const hasVencidos = (vencidos?.length || 0) > 0;
 
   return (
-    <nav className="navbar navbar-expand-lg" id="navbar">
+    <nav className="navbar navbar-expand-lg" id="navbar" ref={navbarRef}>
       <div className="container-fluid">
         <div className="d-flex align-items-center gap-1 gap-sm-2">
           <Link className="navbar-brand d-flex align-items-center me-1" to="/" onClick={closeMenu}>
@@ -138,15 +142,13 @@ export default function Navbar() {
 
         <div className="d-flex align-items-center gap-1 gap-sm-2 ms-auto d-lg-none">
           <button
+            className={`btn btn-privacy-toggle d-flex align-items-center justify-content-center rounded-circle shadow-sm ${isPrivate ? 'active' : ''}`}
             type="button"
-            className="navbar-dolar-pill d-flex d-sm-none align-items-center gap-1 border-0 shadow-sm text-nowrap py-1 px-2"
-            style={{ cursor: "pointer", background: "var(--bg-card)", fontSize: "0.75rem" }}
-            onClick={openCurrencyModal}
-            title={`Moneda: ${monedaInfo?.nombre}`}
-            aria-label={`Moneda: ${monedaInfo?.nombre}`}
+            onClick={togglePrivacy}
+            title={isPrivate ? "Mostrar saldos" : "Ocultar saldos"}
+            aria-label={isPrivate ? "Mostrar saldos" : "Ocultar saldos"}
           >
-            <span>{monedaInfo?.flag}</span>
-            <span className="fw-bold text-dark">{monedaPrincipal}</span>
+            <i className={`bi ${isPrivate ? "bi-eye-slash-fill text-warning" : "bi-eye"}`}></i>
           </button>
 
           <button
@@ -165,7 +167,7 @@ export default function Navbar() {
           </button>
 
           <button 
-            className="navbar-toggler border-0 p-1" 
+            className="navbar-toggler border-0 p-1 ms-1" 
             type="button" 
             onClick={() => setIsOpen(!isOpen)}
             aria-controls="navbarSupportedContent" 
@@ -177,7 +179,7 @@ export default function Navbar() {
         </div>
 
         <div className={`collapse navbar-collapse ${isOpen ? "show" : ""}`} id="navbarSupportedContent">
-          <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
+          <ul className="navbar-nav d-none d-md-flex ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
             <li className="nav-item">
               <NavLink className="nav-link d-inline-flex align-items-center text-nowrap" to="/gastos/consultar" onClick={closeMenu}>
                 <i className="bi bi-arrow-down-circle text-danger me-1"></i>
@@ -422,137 +424,151 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="d-lg-none mt-3 pt-3 border-top">
-            <div className="d-flex align-items-center gap-2 mb-3 px-2">
-              {userPhoto && !imgError ? (
-                <img 
-                  src={userPhoto} 
-                  alt={nombreUsuario} 
-                  referrerPolicy="no-referrer"
-                  className="user-avatar-img"
-                  onError={() => setImgError(true)}
-                />
-              ) : (
-                <span className="user-avatar-badge">{inicial}</span>
-              )}
-              <div>
-                <div className="fw-bold small dropdown-user-name">{nombreUsuario}</div>
-                <div className="text-muted small" style={{ fontSize: "0.75rem" }}>
-                  {isDemo ? "Modo Demo" : user?.email}
+          <div className="d-lg-none mt-2 pt-2 border-top mobile-drawer-body">
+            <div className="mobile-drawer-profile-card p-2 px-3 rounded-4 border mb-2 d-flex align-items-center justify-content-between gap-2">
+              <div className="d-flex align-items-center gap-2 min-width-0">
+                {userPhoto && !imgError ? (
+                  <img 
+                    src={userPhoto} 
+                    alt={nombreUsuario} 
+                    referrerPolicy="no-referrer"
+                    className="user-avatar-img flex-shrink-0"
+                    onError={() => setImgError(true)}
+                  />
+                ) : (
+                  <span className="user-avatar-badge flex-shrink-0">{inicial}</span>
+                )}
+                <div className="min-width-0">
+                  <div className="fw-bold small dropdown-user-name text-truncate">{nombreUsuario}</div>
+                  <div className="text-muted text-truncate" style={{ fontSize: "0.72rem" }}>
+                    {isDemo ? "Modo Demo activo" : (getUserEmail(user) || "Cuenta FinTrack")}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {subscription && (
-              <div className="subscription-drawer-card p-2 rounded-3 mb-2 border">
-                <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="fw-semibold small">{subscription.label}</span>
-                  <span className={`badge rounded-pill ${subscription.hasAds ? 'bg-secondary text-white' : (subscription.isExpired ? 'bg-danger text-white' : (subscription.status === 'active' ? 'bg-success text-white' : (subscription.daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white')))}`} style={{ fontSize: "0.72rem" }}>
-                    {subscription.badgeText}
-                  </span>
-                </div>
-                {subscription.status === "trial" && (
-                  <div className="progress my-1" style={{ height: "4px" }}>
-                    <div 
-                      className={`progress-bar ${subscription.daysLeft <= 7 ? 'bg-warning' : 'bg-primary'}`} 
-                      style={{ width: `${subscription.percentUsed}%` }}
-                    ></div>
-                  </div>
-                )}
+              {subscription && (
                 <button
-                  className="btn btn-primary btn-sm w-100 rounded-pill mt-2 py-1 fw-semibold d-flex align-items-center justify-content-center gap-1"
+                  type="button"
+                  className={`badge border-0 rounded-pill px-2 py-1 flex-shrink-0 ${subscription.hasAds ? 'bg-secondary text-white' : (subscription.isExpired ? 'bg-danger text-white' : (subscription.status === 'active' ? 'bg-success text-white' : (subscription.daysLeft <= 7 ? 'bg-warning text-dark' : 'bg-primary text-white')))}`}
+                  style={{ fontSize: "0.7rem" }}
                   onClick={() => { closeMenu(); openSubscriptionModal(); }}
                 >
-                  <i className="bi bi-shield-check"></i>
-                  <span>Ver planes y suscripción</span>
+                  {subscription.badgeText}
+                </button>
+              )}
+            </div>
+
+            <div className="row g-2 mb-2 d-md-none">
+              <div className="col-6">
+                <NavLink
+                  to="/resumen"
+                  onClick={closeMenu}
+                  className={({ isActive }) => `mobile-drawer-tile text-decoration-none ${isActive ? "active" : ""}`}
+                >
+                  <i className="bi bi-bar-chart-line text-primary"></i>
+                  <span>Resumen anual</span>
+                </NavLink>
+              </div>
+              <div className="col-6">
+                <NavLink
+                  to="/calendario"
+                  onClick={closeMenu}
+                  className={({ isActive }) => `mobile-drawer-tile text-decoration-none ${isActive ? "active" : ""}`}
+                >
+                  <i className="bi bi-calendar3 text-info"></i>
+                  <span>Calendario</span>
+                </NavLink>
+              </div>
+              <div className="col-6">
+                <button
+                  type="button"
+                  className="mobile-drawer-tile w-100"
+                  onClick={() => { closeMenu(); openVencimientosModal(); }}
+                >
+                  <i className={`bi ${alertasCount > 0 ? "bi-bell-fill text-warning" : "bi-bell text-muted"}`}></i>
+                  <span>Vencimientos{alertasCount > 0 ? ` (${alertasCount})` : ""}</span>
                 </button>
               </div>
-            )}
-
-            <div className="d-flex flex-column gap-2">
-              <button
-                className={`btn ${isPrivate ? 'btn-warning text-dark' : 'btn-outline-secondary'} btn-sm w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2`}
-                onClick={() => { togglePrivacy(); closeMenu(); }}
-              >
-                <i className={`bi ${isPrivate ? "bi-eye-slash-fill" : "bi-eye"}`}></i>
-                <span>{isPrivate ? "Saldos Ocultos (Toca para ver)" : "Modo Privacidad (Ocultar saldos)"}</span>
-              </button>
-
-              <button
-                className="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-between rounded-pill py-2 px-3"
-                onClick={() => { closeMenu(); openCurrencyModal(); }}
-              >
-                <span className="d-flex align-items-center gap-2">
-                  <i className="bi bi-cash-coin text-success"></i>
-                  <span>Moneda y divisas</span>
-                </span>
-                <span className="badge bg-light text-secondary border small">
-                  {monedaInfo?.flag} {monedaPrincipal}
-                </span>
-              </button>
-
-              <button
-                className={`btn ${alertasCount > 0 ? (hasVencidos ? 'btn-danger' : 'btn-warning text-dark') : 'btn-outline-secondary'} btn-sm w-100 d-flex align-items-center justify-content-between rounded-pill py-2 px-3`}
-                onClick={() => { closeMenu(); openVencimientosModal(); }}
-              >
-                <span className="d-flex align-items-center gap-2">
-                  <i className={`bi ${alertasCount > 0 ? "bi-bell-fill" : "bi-bell"}`}></i>
-                  <span>Vencimientos y facturas</span>
-                </span>
-                {alertasCount > 0 && (
-                  <span className="badge rounded-pill bg-light text-dark fw-bold">
-                    {alertasCount}
-                  </span>
-                )}
-              </button>
-
-              <div className="row g-2">
-                <div className="col-6">
-                  <button
-                    className="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center gap-1 rounded-3 py-2"
-                    onClick={() => { closeMenu(); openCustomizeModal(); }}
-                  >
-                    <i className="bi bi-palette2 text-primary"></i>
-                    <span className="small">Tema</span>
-                  </button>
-                </div>
-                <div className="col-6">
-                  <button
-                    className="btn btn-outline-warning text-dark btn-sm w-100 d-flex align-items-center justify-content-center gap-1 rounded-3 py-2"
-                    onClick={() => { closeMenu(); lockScreen(); }}
-                  >
-                    <i className="bi bi-shield-lock text-warning"></i>
-                    <span className="small">Bloquear</span>
-                  </button>
-                </div>
-                <div className="col-6">
-                  <button
-                    className="btn btn-outline-success btn-sm w-100 d-flex align-items-center justify-content-center gap-1 rounded-3 py-2"
-                    onClick={() => { closeMenu(); openAuditModal(); }}
-                  >
-                    <i className="bi bi-shield-shaded text-success"></i>
-                    <span className="small">Auditoría</span>
-                  </button>
-                </div>
-                <div className="col-6">
-                  <button
-                    className="btn btn-outline-warning text-dark btn-sm w-100 d-flex align-items-center justify-content-center gap-1 rounded-3 py-2 fw-semibold"
-                    onClick={() => { closeMenu(); openPowerBiExport(); }}
-                  >
-                    <i className="bi bi-file-earmark-bar-graph-fill text-warning"></i>
-                    <span className="small">Power BI</span>
-                  </button>
-                </div>
+              <div className="col-6">
+                <button
+                  type="button"
+                  className="mobile-drawer-tile w-100"
+                  onClick={() => { closeMenu(); openCurrencyModal("principal"); }}
+                >
+                  <span>{monedaInfo?.flag}</span>
+                  <span>Moneda ({monedaPrincipal})</span>
+                </button>
               </div>
+            </div>
 
-              <button 
-                className="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2" 
-                onClick={handleLogout}
+            <div className="mobile-menu-group rounded-4 border overflow-hidden mb-2">
+              {subscription && (
+                <button
+                  type="button"
+                  className="mobile-menu-row"
+                  onClick={() => { closeMenu(); openSubscriptionModal(); }}
+                >
+                  <span className="d-flex align-items-center gap-2">
+                    <i className="bi bi-shield-check text-primary"></i>
+                    <span>{subscription.isAdmin ? "Gestionar cuenta Admin" : "Planes y suscripción"}</span>
+                  </span>
+                  <i className="bi bi-chevron-right text-muted small"></i>
+                </button>
+              )}
+              <button
+                type="button"
+                className="mobile-menu-row"
+                onClick={() => { closeMenu(); openCustomizeModal(); }}
               >
-                <i className="bi bi-box-arrow-right"></i>
-                <span>{isDemo ? "Salir del Demo" : "Cerrar sesión"}</span>
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-palette2 text-primary"></i>
+                  <span>Personalizar tema</span>
+                </span>
+                <i className="bi bi-chevron-right text-muted small"></i>
+              </button>
+              <button
+                type="button"
+                className="mobile-menu-row"
+                onClick={() => { closeMenu(); openAuditModal(); }}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-shield-shaded text-success"></i>
+                  <span>Auditoría y respaldos</span>
+                </span>
+                <i className="bi bi-chevron-right text-muted small"></i>
+              </button>
+              <button
+                type="button"
+                className="mobile-menu-row"
+                onClick={() => { closeMenu(); openPowerBiExport(); }}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-file-earmark-bar-graph-fill text-warning"></i>
+                  <span>Power BI y Excel Hub</span>
+                </span>
+                <i className="bi bi-chevron-right text-muted small"></i>
+              </button>
+              <button
+                type="button"
+                className="mobile-menu-row"
+                onClick={() => { closeMenu(); lockScreen(); }}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-shield-lock text-warning"></i>
+                  <span>Bloquear pantalla</span>
+                </span>
+                <i className="bi bi-chevron-right text-muted small"></i>
               </button>
             </div>
+
+            <button 
+              type="button"
+              className="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill py-2 fw-semibold" 
+              onClick={handleLogout}
+            >
+              <i className="bi bi-box-arrow-right"></i>
+              <span>{isDemo ? "Salir del Demo" : "Cerrar sesión"}</span>
+            </button>
           </div>
 
         </div>
