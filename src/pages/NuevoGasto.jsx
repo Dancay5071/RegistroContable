@@ -4,10 +4,12 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useDolar } from "../hooks/useDolar";
+import { convertCurrency } from "../services/dolarService";
 import { addDemoGasto } from "../services/demoData";
 import { addGastoUser } from "../services/dbService";
 import { logActivity } from "../services/auditService";
-import { MESES, MONEDAS, formatoMoneda, sanitizeTextInput, getFechaHoyISO, formatoFechaVencimiento } from "../utils/formatters";
+import { MESES, MONEDAS, formatoMoneda, roundCurrency, sanitizeTextInput, getFechaHoyISO, formatoFechaVencimiento } from "../utils/formatters";
 import { CATEGORIAS_GASTO } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
@@ -18,6 +20,8 @@ export default function NuevoGasto() {
   const { showToast } = useToast();
   const { subscription, openSubscriptionModal } = useSubscription();
   const { monedaPrincipal } = useCurrency();
+  const { rates, ratesLatam } = useDolar();
+  const monedaCuenta = monedaPrincipal || "ARS";
   const currentDate = new Date();
   const [mes, setMes] = useState(MESES[currentDate.getMonth()]);
   const [anio, setAnio] = useState(currentDate.getFullYear());
@@ -52,10 +56,16 @@ export default function NuevoGasto() {
     setLoading(true);
 
     try {
+      const montoBase = convertCurrency(montoNum, moneda, monedaCuenta, rates, ratesLatam);
+      const tipoCambio = moneda !== monedaCuenta && montoNum > 0
+        ? roundCurrency(montoBase / montoNum)
+        : 1;
+
       const payloadGasto = {
         descripcion: descFinal,
-        monto: montoNum,
+        monto: montoBase,
         moneda,
+        ...(moneda !== monedaCuenta ? { montoOriginal: roundCurrency(montoNum), monedaBase: monedaCuenta, tipoCambio } : {}),
         categoria
       };
 
@@ -207,9 +217,16 @@ export default function NuevoGasto() {
               />
             </div>
             {Number(monto) > 0 && (
-              <div className="amount-preview-badge">
-                <i className="bi bi-tag text-danger"></i>
-                Vista previa: {formatoMoneda(Number(monto), moneda)}
+              <div className="amount-preview-badge d-flex flex-wrap align-items-center gap-2">
+                <span>
+                  <i className="bi bi-tag text-danger me-1"></i>
+                  Vista previa: {formatoMoneda(Number(monto), moneda)}
+                </span>
+                {moneda !== monedaCuenta && (
+                  <span className="text-muted">
+                    • Equivale a <strong>{formatoMoneda(convertCurrency(Number(monto), moneda, monedaCuenta, rates, ratesLatam), monedaCuenta)}</strong> en tu saldo ({monedaCuenta})
+                  </span>
+                )}
               </div>
             )}
           </div>

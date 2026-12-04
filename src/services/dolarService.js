@@ -1,3 +1,5 @@
+import { roundCurrency } from "../utils/formatters";
+
 const CACHE_KEY = "fintrack_dolar_cache";
 const TTL_MS = 10 * 60 * 1000;
 
@@ -26,6 +28,19 @@ export function getRateForCurrency(currencyCode, rates, ratesLatam) {
     return Number(rates?.blue?.venta || ratesLatam?.ARS || DEFAULT_RATES_LATAM.ARS);
   }
   return Number(ratesLatam?.[currencyCode] || DEFAULT_RATES_LATAM[currencyCode] || 1);
+}
+
+export function convertCurrency(amount, fromCurrency = "ARS", toCurrency = "ARS", rates = null, ratesLatam = null) {
+  const cleanAmount = Number(amount);
+  if (!Number.isFinite(cleanAmount)) return 0;
+  if (!fromCurrency || !toCurrency || fromCurrency === toCurrency) {
+    return roundCurrency(cleanAmount);
+  }
+  const fromRate = getRateForCurrency(fromCurrency, rates, ratesLatam);
+  const toRate = getRateForCurrency(toCurrency, rates, ratesLatam);
+  if (!fromRate || !toRate) return roundCurrency(cleanAmount);
+  const inUsd = cleanAmount / fromRate;
+  return roundCurrency(inUsd * toRate);
 }
 
 export async function getDolarRates(forceRefresh = false) {

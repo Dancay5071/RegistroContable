@@ -4,10 +4,12 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useDolar } from "../hooks/useDolar";
+import { convertCurrency } from "../services/dolarService";
 import { addDemoIngreso } from "../services/demoData";
 import { addIngresoUser } from "../services/dbService";
 import { logActivity } from "../services/auditService";
-import { MESES, MONEDAS, formatoMoneda, sanitizeTextInput } from "../utils/formatters";
+import { MESES, MONEDAS, formatoMoneda, roundCurrency, sanitizeTextInput } from "../utils/formatters";
 import { CATEGORIAS_INGRESO } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
@@ -18,6 +20,8 @@ export default function NuevoIngreso() {
   const { showToast } = useToast();
   const { subscription, openSubscriptionModal } = useSubscription();
   const { monedaPrincipal } = useCurrency();
+  const { rates, ratesLatam } = useDolar();
+  const monedaCuenta = monedaPrincipal || "ARS";
   const currentDate = new Date();
   const [mes, setMes] = useState(MESES[currentDate.getMonth()]);
   const [anio, setAnio] = useState(currentDate.getFullYear());
@@ -68,16 +72,27 @@ export default function NuevoIngreso() {
       return;
     }
 
+    if (netoCalculado <= 0) {
+      showToast("El neto acreditado al saldo debe ser mayor a 0. Para guardar el 100% en ahorros usa la sección Ahorros.", "warning");
+      return;
+    }
+
     setLoading(true);
 
     try {
+      const esOtraMoneda = moneda !== monedaCuenta;
+      const brutoBase = convertCurrency(montoNum, moneda, monedaCuenta, rates, ratesLatam);
+      const ahorroBase = convertCurrency(ahorroFinal, moneda, monedaCuenta, rates, ratesLatam);
+      const tipoCambio = esOtraMoneda && montoNum > 0 ? roundCurrency(brutoBase / montoNum) : 1;
+
       if (isDemo) {
         addDemoIngreso(mes, anio, {
           descripcion: descFinal,
-          montoBruto: montoNum,
+          montoBruto: brutoBase,
           moneda,
-          ahorro: ahorroFinal,
-          montoAhorro: ahorroFinal,
+          ...(esOtraMoneda ? { montoOriginal: roundCurrency(montoNum), monedaBase: monedaCuenta, tipoCambio } : {}),
+          ahorro: ahorroBase,
+          montoAhorro: ahorroBase,
           porcentajeAhorro: porcentajeFinal,
           categoria
         });
@@ -86,9 +101,10 @@ export default function NuevoIngreso() {
           mes,
           anio,
           descripcion: descFinal,
-          montoBruto: montoNum,
+          montoBruto: brutoBase,
           moneda,
-          montoAhorro: ahorroFinal,
+          ...(esOtraMoneda ? { montoOriginal: roundCurrency(montoNum), monedaBase: monedaCuenta, tipoCambio } : {}),
+          montoAhorro: ahorroBase,
           porcentajeAhorro: porcentajeFinal,
           categoria
         });
@@ -216,9 +232,16 @@ export default function NuevoIngreso() {
               />
             </div>
             {Number(monto) > 0 && (
-              <div className="amount-preview-badge">
-                <i className="bi bi-tag text-success"></i>
-                Vista previa: {formatoMoneda(Number(monto), moneda)}
+              <div className="amount-preview-badge d-flex flex-wrap align-items-center gap-2">
+                <span>
+                  <i className="bi bi-tag text-success me-1"></i>
+                  Vista previa: {formatoMoneda(Number(monto), moneda)}
+                </span>
+                {moneda !== monedaCuenta && (
+                  <span className="text-muted">
+                    • Equivale a <strong>{formatoMoneda(convertCurrency(Number(monto), moneda, monedaCuenta, rates, ratesLatam), monedaCuenta)}</strong> en tu saldo ({monedaCuenta})
+                  </span>
+                )}
               </div>
             )}
           </div>

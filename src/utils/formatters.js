@@ -27,6 +27,12 @@ export function getMonedaInfo(moneda = "ARS") {
   return MONEDAS.find((item) => item.id === moneda) || MONEDAS[0];
 }
 
+export function roundCurrency(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
 export function formatoNumber(number) {
   if (number === undefined || number === null || isNaN(number)) return "0,00";
   const [integerPart, decimalPart] = Number(number).toFixed(2).split('.');

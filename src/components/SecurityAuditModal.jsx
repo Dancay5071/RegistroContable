@@ -4,8 +4,10 @@ import { useSecurity } from "../context/SecurityContext";
 import { useToast } from "../context/ToastContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { formatoMoneda } from "../utils/formatters";
-import { getAuditLogs, clearAuditLogs, exportAuditLogsCSV } from "../services/auditService";
+import { getAuditLogs, clearAuditLogs, exportAuditLogsCSV, logActivity } from "../services/auditService";
 import { createFullBackup, downloadBackupFile, parseAndValidateBackup, restoreFullBackup } from "../services/backupService";
+import { reconcileUserLedger } from "../services/dbService";
+import { reconcileDemoLedger } from "../services/demoData";
 
 export default function SecurityAuditModal() {
   const { user, isDemo } = useAuth();
@@ -37,6 +39,8 @@ export default function SecurityAuditModal() {
   const [showDecryptPassword, setShowDecryptPassword] = useState(false);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [isReconciling, setIsReconciling] = useState(false);
+  const [reconcileResult, setReconcileResult] = useState(null);
   const fileInputRef = useRef(null);
 
   const [newPinInput, setNewPinInput] = useState("");
@@ -207,6 +211,36 @@ export default function SecurityAuditModal() {
   const handleRemovePin = () => {
     setQuickPin("");
     showToast("PIN de seguridad eliminado.", "info");
+  };
+
+  const handleReconcileLedger = async () => {
+    setIsReconciling(true);
+    try {
+      const result = isDemo
+        ? reconcileDemoLedger()
+        : await reconcileUserLedger(user?.uid);
+      setReconcileResult(result);
+
+      await logActivity(user?.uid, isDemo, {
+        action: "RECONCILIACION_CONTABLE",
+        category: "RESPALDOS",
+        details: result.hadDiscrepancy
+          ? `Saldos y resúmenes recalculados desde ${result.transactionsProcessed} transacciones (se corrigieron diferencias).`
+          : `Auditoría contable verificada sobre ${result.transactionsProcessed} transacciones sin diferencias.`
+      });
+
+      showToast(
+        result.hadDiscrepancy
+          ? "Saldos y resúmenes mensuales reconciliados y corregidos desde el libro diario."
+          : "Auditoría contable perfecta: tus saldos coinciden 100% con tus movimientos.",
+        result.hadDiscrepancy ? "info" : "success"
+      );
+    } catch (err) {
+      console.error("Error al reconciliar saldos:", err);
+      showToast("Error al reconciliar saldos: " + err.message, "error");
+    } finally {
+      setIsReconciling(false);
+    }
   };
 
   const handleClearHistory = () => {
@@ -567,6 +601,67 @@ export default function SecurityAuditModal() {
                     <i className="bi bi-info-circle me-1"></i>
                     La restauración se realiza mediante transacciones atómicas para asegurar que ningún registro quede incompleto.
                   </div>
+                </div>
+
+                <div className="p-4 rounded-4 border bg-card-alt shadow-sm">
+                  <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                    <div className="d-flex align-items-start gap-3">
+                      <div className="p-3 rounded-circle bg-warning-subtle text-warning">
+                        <i className="bi bi-calculator-fill fs-3"></i>
+                      </div>
+                      <div>
+                        <h6 className="fw-bold mb-1 fs-6">Auditoría y reconciliación contable</h6>
+                        <p className="text-muted small mb-0">
+                          Recalcula tu Saldo Disponible, Total Ahorrado y resúmenes mensuales desde cero leyendo todas tus transacciones registradas.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-nowrap flex-shrink-0"
+                      onClick={handleReconcileLedger}
+                      disabled={isReconciling}
+                    >
+                      {isReconciling ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm" role="status"></span>
+                          <span>Auditando...</span>
+                        </>
+                      ) : (
+                        <>
+                          <i className="bi bi-arrow-repeat"></i>
+                          <span>Reconciliar saldos</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {reconcileResult && (
+                    <div className={`mt-3 p-3 rounded-3 border small ${reconcileResult.hadDiscrepancy ? "bg-info-subtle border-info text-dark" : "bg-success-subtle border-success text-dark"}`}>
+                      <div className="fw-bold mb-1 d-flex align-items-center gap-2">
+                        <i className={`bi ${reconcileResult.hadDiscrepancy ? "bi-check2-all text-primary" : "bi-patch-check-fill text-success"}`}></i>
+                        <span>
+                          {reconcileResult.hadDiscrepancy
+                            ? `Desfasaje reparado (${reconcileResult.transactionsProcessed} transacciones auditadas)`
+                            : `Sin diferencias (${reconcileResult.transactionsProcessed} transacciones verificadas)`}
+                        </span>
+                      </div>
+                      <div className="d-flex flex-wrap gap-3 text-muted" style={{ fontSize: "0.78rem" }}>
+                        <span>
+                          Saldo: <strong>{formatoMoneda(reconcileResult.reconciledBalances.montoActual)}</strong>
+                        </span>
+                        <span>
+                          Ahorro ARS: <strong>{formatoMoneda(reconcileResult.reconciledBalances.totalAhorros)}</strong>
+                        </span>
+                        {reconcileResult.reconciledBalances.totalAhorrosUSD > 0 && (
+                          <span>
+                            USD: <strong>{formatoMoneda(reconcileResult.reconciledBalances.totalAhorrosUSD, "USD")}</strong>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
               </div>

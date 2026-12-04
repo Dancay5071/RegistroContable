@@ -7,16 +7,17 @@ import {
   getDoc, 
   getDocs, 
   setDoc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
   onSnapshot, 
   query, 
   where, 
-  increment, 
+  runTransaction,
+  writeBatch,
   serverTimestamp 
 } from "firebase/firestore";
-import { MESES } from "../utils/formatters";
+import { MESES, roundCurrency } from "../utils/formatters";
+import { clampNonNegative, computeLedgerFromTransactions } from "../utils/ledger";
+
+export { computeLedgerFromTransactions };
 
 export function listenUserBalances(userId, callback) {
   if (!userId) return () => {};
@@ -47,60 +48,113 @@ export function listenUserBalances(userId, callback) {
   });
 }
 
-export async function addGastoUser(userId, { mes, anio, descripcion, monto, categoria = "Otros", fechaVencimiento, estadoPago = "pagado" }) {
+export async function addGastoUser(userId, {
+  mes,
+  anio,
+  descripcion,
+  monto,
+  moneda = "ARS",
+  montoOriginal = null,
+  monedaBase = null,
+  tipoCambio = 1,
+  categoria = "Otros",
+  fechaVencimiento,
+  estadoPago = "pagado"
+}) {
   const clave = `${mes}_${anio}`;
   const transaccionesRef = collection(db, "users", userId, "transacciones");
+  const newTxRef = doc(transaccionesRef);
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
+
+  const montoBase = roundCurrency(monto);
+  const estadoFinal = estadoPago || (fechaVencimiento ? "pendiente" : "pagado");
 
   const payload = {
     tipo: "gasto",
     descripcion: descripcion.trim(),
     categoria: categoria || "Otros",
-    monto: Number(monto),
+    monto: montoBase,
+    moneda: moneda || "ARS",
     mes,
     anio: Number(anio),
     claveMesAnio: clave,
-    estadoPago: estadoPago || (fechaVencimiento ? "pendiente" : "pagado"),
+    estadoPago: estadoFinal,
     createdAt: serverTimestamp()
   };
+  if (montoOriginal !== null && montoOriginal !== undefined) {
+    payload.montoOriginal = roundCurrency(montoOriginal);
+    payload.monedaBase = monedaBase || "ARS";
+    payload.tipoCambio = Number(tipoCambio) || 1;
+  }
   if (fechaVencimiento) {
     payload.fechaVencimiento = fechaVencimiento;
   }
 
-  const docRef = await addDoc(transaccionesRef, payload);
+  await runTransaction(db, async (transaction) => {
+    let balData = {};
+    let resData = {};
+    if (estadoFinal === "pagado") {
+      const [balSnap, resSnap] = await Promise.all([
+        transaction.get(balancesRef),
+        transaction.get(resumenRef)
+      ]);
+      balData = balSnap.exists() ? balSnap.data() : {};
+      resData = resSnap.exists() ? resSnap.data() : {};
+    }
 
-  if (payload.estadoPago === "pagado") {
-    await setDoc(balancesRef, {
-      montoActual: increment(-monto)
-    }, { merge: true });
+    transaction.set(newTxRef, payload);
 
-    await setDoc(resumenRef, {
-      totalGastos: increment(monto)
-    }, { merge: true });
-  }
-
-  return docRef.id;
-}
-
-export async function pagarGastoPendienteUser(userId, id, gasto) {
-  const transaccionRef = doc(db, "users", userId, "transacciones", id);
-  const balancesRef = doc(db, "users", userId, "config", "balances");
-  const clave = gasto.claveMesAnio || `${gasto.mes}_${gasto.anio}`;
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
-
-  await updateDoc(transaccionRef, {
-    estadoPago: "pagado",
-    fechaPago: serverTimestamp()
+    if (estadoFinal === "pagado") {
+      transaction.set(balancesRef, {
+        montoActual: roundCurrency((balData.montoActual || 0) - montoBase)
+      }, { merge: true });
+      transaction.set(resumenRef, {
+        totalGastos: clampNonNegative((resData.totalGastos || 0) + montoBase)
+      }, { merge: true });
+    }
   });
 
-  await setDoc(balancesRef, {
-    montoActual: increment(-Number(gasto.monto))
-  }, { merge: true });
+  return newTxRef.id;
+}
 
-  await setDoc(resumenRef, {
-    totalGastos: increment(Number(gasto.monto))
-  }, { merge: true });
+export async function pagarGastoPendienteUser(userId, id, gasto = null) {
+  const transaccionRef = doc(db, "users", userId, "transacciones", id);
+  const balancesRef = doc(db, "users", userId, "config", "balances");
+
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) {
+      throw new Error("El gasto pendiente ya no existe.");
+    }
+    const txData = txSnap.data();
+    if (txData.estadoPago !== "pendiente") {
+      throw new Error("Este gasto ya fue marcado como pagado.");
+    }
+
+    const clave = txData.claveMesAnio || `${txData.mes}_${txData.anio}` || (gasto ? `${gasto.mes}_${gasto.anio}` : "");
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
+
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      transaction.get(resumenRef)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap.exists() ? resSnap.data() : {};
+    const monto = roundCurrency(txData.monto);
+
+    transaction.update(transaccionRef, {
+      estadoPago: "pagado",
+      fechaPago: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    transaction.set(balancesRef, {
+      montoActual: roundCurrency((balData.montoActual || 0) - monto)
+    }, { merge: true });
+    transaction.set(resumenRef, {
+      totalGastos: clampNonNegative((resData.totalGastos || 0) + monto)
+    }, { merge: true });
+  });
 }
 
 export function listenGastosPendientesUser(userId, callback) {
@@ -150,81 +204,144 @@ export async function getGastosUser(userId, mes, anio) {
   return items;
 }
 
-export async function updateGastoUser(userId, id, { mes, anio, descripcion, monto, montoAnterior, categoria, fechaVencimiento, estadoPago, estadoPagoAnterior }) {
-  const clave = `${mes}_${anio}`;
+export async function updateGastoUser(userId, id, { mes, anio, descripcion, monto, categoria, fechaVencimiento, estadoPago }) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const prevPaid = (estadoPagoAnterior || "pagado") === "pagado";
-  const nextPaid = (estadoPago || (prevPaid ? "pagado" : "pendiente")) === "pagado";
-
-  const updatePayload = {
-    descripcion: descripcion.trim(),
-    monto: Number(monto),
-    updatedAt: serverTimestamp()
-  };
-  if (categoria) updatePayload.categoria = categoria;
-  if (fechaVencimiento !== undefined) updatePayload.fechaVencimiento = fechaVencimiento;
-  if (estadoPago) updatePayload.estadoPago = estadoPago;
-
-  await updateDoc(transaccionRef, updatePayload);
-
-  if (prevPaid && nextPaid) {
-    const diferencia = Number(monto) - Number(montoAnterior);
-    if (diferencia !== 0) {
-      await updateDoc(balancesRef, { montoActual: increment(-diferencia) });
-      await updateDoc(resumenRef, { totalGastos: increment(diferencia) });
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) {
+      throw new Error("El gasto no existe o fue eliminado.");
     }
-  } else if (!prevPaid && nextPaid) {
-    await updateDoc(balancesRef, { montoActual: increment(-Number(monto)) });
-    await updateDoc(resumenRef, { totalGastos: increment(Number(monto)) });
-  } else if (prevPaid && !nextPaid) {
-    await updateDoc(balancesRef, { montoActual: increment(Number(montoAnterior)) });
-    await updateDoc(resumenRef, { totalGastos: increment(-Number(montoAnterior)) });
-  }
+    const txData = txSnap.data();
+    const clave = txData.claveMesAnio || `${mes}_${anio}`;
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
+
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      transaction.get(resumenRef)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap.exists() ? resSnap.data() : {};
+
+    const oldMonto = roundCurrency(txData.monto);
+    const newMonto = roundCurrency(monto);
+    const prevPaid = (txData.estadoPago || "pagado") === "pagado";
+    const nextPaid = (estadoPago || (prevPaid ? "pagado" : "pendiente")) === "pagado";
+
+    const updatePayload = {
+      descripcion: descripcion.trim(),
+      monto: newMonto,
+      updatedAt: serverTimestamp()
+    };
+    if (categoria) updatePayload.categoria = categoria;
+    if (fechaVencimiento !== undefined) updatePayload.fechaVencimiento = fechaVencimiento;
+    if (estadoPago) updatePayload.estadoPago = estadoPago;
+
+    let saldoDelta = 0;
+    let resumenDelta = 0;
+    if (prevPaid && nextPaid) {
+      const diferencia = roundCurrency(newMonto - oldMonto);
+      saldoDelta = -diferencia;
+      resumenDelta = diferencia;
+    } else if (!prevPaid && nextPaid) {
+      saldoDelta = -newMonto;
+      resumenDelta = newMonto;
+    } else if (prevPaid && !nextPaid) {
+      saldoDelta = oldMonto;
+      resumenDelta = -oldMonto;
+    }
+
+    transaction.update(transaccionRef, updatePayload);
+
+    if (saldoDelta !== 0) {
+      transaction.set(balancesRef, {
+        montoActual: roundCurrency((balData.montoActual || 0) + saldoDelta)
+      }, { merge: true });
+    }
+    if (resumenDelta !== 0) {
+      transaction.set(resumenRef, {
+        totalGastos: clampNonNegative((resData.totalGastos || 0) + resumenDelta)
+      }, { merge: true });
+    }
+  });
 }
 
-export async function deleteGastoUser(userId, id, { mes, anio, monto, estadoPago = "pagado" }) {
-  const clave = `${mes}_${anio}`;
+export async function deleteGastoUser(userId, id, { mes, anio } = {}) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  await deleteDoc(transaccionRef);
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) return;
 
-  if (estadoPago === "pagado") {
-    await updateDoc(balancesRef, {
-      montoActual: increment(Number(monto))
-    });
+    const txData = txSnap.data();
+    const isPaid = (txData.estadoPago || "pagado") === "pagado";
+    const monto = roundCurrency(txData.monto);
+    const clave = txData.claveMesAnio || (mes && anio ? `${mes}_${anio}` : `${txData.mes}_${txData.anio}`);
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-    await updateDoc(resumenRef, {
-      totalGastos: increment(-Number(monto))
-    });
-  }
+    let balData = {};
+    let resData = {};
+    if (isPaid) {
+      const [balSnap, resSnap] = await Promise.all([
+        transaction.get(balancesRef),
+        transaction.get(resumenRef)
+      ]);
+      balData = balSnap.exists() ? balSnap.data() : {};
+      resData = resSnap.exists() ? resSnap.data() : {};
+    }
+
+    transaction.delete(transaccionRef);
+
+    if (isPaid) {
+      transaction.set(balancesRef, {
+        montoActual: roundCurrency((balData.montoActual || 0) + monto)
+      }, { merge: true });
+      transaction.set(resumenRef, {
+        totalGastos: clampNonNegative((resData.totalGastos || 0) - monto)
+      }, { merge: true });
+    }
+  });
 }
 
-export async function addIngresoUser(userId, { mes, anio, descripcion, montoBruto, porcentajeAhorro = 0, montoAhorro = 0, categoria = "Sueldo" }) {
+export async function addIngresoUser(userId, {
+  mes,
+  anio,
+  descripcion,
+  montoBruto,
+  moneda = "ARS",
+  montoOriginal = null,
+  monedaBase = null,
+  tipoCambio = 1,
+  porcentajeAhorro = 0,
+  montoAhorro = 0,
+  categoria = "Sueldo"
+}) {
   const clave = `${mes}_${anio}`;
-  const bruto = Number(montoBruto) || 0;
+  const bruto = roundCurrency(montoBruto);
   let ahorro = 0;
   let porcentajeFinal = 0;
 
   if (montoAhorro !== undefined && montoAhorro !== null && Number(montoAhorro) > 0) {
-    ahorro = Math.min(bruto, Number(montoAhorro));
+    ahorro = Math.min(bruto, roundCurrency(montoAhorro));
     porcentajeFinal = bruto > 0 ? (ahorro / bruto) * 100 : 0;
   } else {
     porcentajeFinal = Number(porcentajeAhorro || 0);
-    ahorro = Math.min(bruto, (bruto * porcentajeFinal) / 100);
+    ahorro = Math.min(bruto, roundCurrency((bruto * porcentajeFinal) / 100));
   }
 
-  const ingresoNeto = Math.max(0, bruto - ahorro);
+  const ingresoNeto = roundCurrency(Math.max(0, bruto - ahorro));
+  if (ingresoNeto <= 0) {
+    throw new Error("El monto neto acreditado al saldo debe ser mayor a 0. Para destinar el 100% a ahorro, regístralo en el módulo de Ahorros.");
+  }
 
   const transaccionesRef = collection(db, "users", userId, "transacciones");
+  const newTxRef = doc(transaccionesRef);
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const docRef = await addDoc(transaccionesRef, {
+  const payload = {
     tipo: "ingreso",
     descripcion: descripcion.trim(),
     categoria: categoria || "Sueldo",
@@ -232,23 +349,38 @@ export async function addIngresoUser(userId, { mes, anio, descripcion, montoBrut
     montoBruto: bruto,
     ahorro,
     porcentajeAhorro: Number(porcentajeFinal.toFixed(1)),
+    moneda: moneda || "ARS",
     mes,
     anio: Number(anio),
     claveMesAnio: clave,
     createdAt: serverTimestamp()
+  };
+  if (montoOriginal !== null && montoOriginal !== undefined) {
+    payload.montoOriginal = roundCurrency(montoOriginal);
+    payload.monedaBase = monedaBase || "ARS";
+    payload.tipoCambio = Number(tipoCambio) || 1;
+  }
+
+  await runTransaction(db, async (transaction) => {
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      transaction.get(resumenRef)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap.exists() ? resSnap.data() : {};
+
+    transaction.set(newTxRef, payload);
+    transaction.set(balancesRef, {
+      montoActual: roundCurrency((balData.montoActual || 0) + ingresoNeto),
+      totalAhorros: clampNonNegative((balData.totalAhorros || 0) + ahorro)
+    }, { merge: true });
+    transaction.set(resumenRef, {
+      totalIngresos: clampNonNegative((resData.totalIngresos || 0) + ingresoNeto),
+      totalAhorros: clampNonNegative((resData.totalAhorros || 0) + ahorro)
+    }, { merge: true });
   });
 
-  await setDoc(balancesRef, {
-    montoActual: increment(ingresoNeto),
-    totalAhorros: increment(ahorro)
-  }, { merge: true });
-
-  await setDoc(resumenRef, {
-    totalIngresos: increment(ingresoNeto),
-    totalAhorros: increment(ahorro)
-  }, { merge: true });
-
-  return docRef.id;
+  return newTxRef.id;
 }
 
 export async function getIngresosUser(userId, mes, anio) {
@@ -275,151 +407,224 @@ export async function getIngresosUser(userId, mes, anio) {
   return items;
 }
 
-export async function updateIngresoUser(userId, id, { mes, anio, descripcion, monto, montoAnterior, categoria }) {
-  const clave = `${mes}_${anio}`;
+export async function updateIngresoUser(userId, id, { mes, anio, descripcion, monto, categoria, ahorro: newAhorroInput }) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const diferencia = Number(monto) - Number(montoAnterior);
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) {
+      throw new Error("El ingreso no existe o fue eliminado.");
+    }
+    const txData = txSnap.data();
+    const clave = txData.claveMesAnio || `${mes}_${anio}`;
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const updatePayload = {
-    descripcion: descripcion.trim(),
-    monto: Number(monto),
-    updatedAt: serverTimestamp()
-  };
-  if (categoria) updatePayload.categoria = categoria;
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      transaction.get(resumenRef)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap.exists() ? resSnap.data() : {};
 
-  await updateDoc(transaccionRef, updatePayload);
+    const oldNeto = roundCurrency(txData.monto);
+    const oldAhorro = roundCurrency(txData.ahorro || 0);
+    const newNeto = roundCurrency(monto);
+    const newAhorro = newAhorroInput !== undefined ? clampNonNegative(newAhorroInput) : oldAhorro;
+    const newBruto = roundCurrency(newNeto + newAhorro);
+    const newPorcentaje = newBruto > 0 ? Number(((newAhorro / newBruto) * 100).toFixed(1)) : 0;
 
-  if (diferencia !== 0) {
-    await updateDoc(balancesRef, {
-      montoActual: increment(diferencia)
-    });
-    await updateDoc(resumenRef, {
-      totalIngresos: increment(diferencia)
-    });
-  }
+    const diffNeto = roundCurrency(newNeto - oldNeto);
+    const diffAhorro = roundCurrency(newAhorro - oldAhorro);
+
+    const updatePayload = {
+      descripcion: descripcion.trim(),
+      monto: newNeto,
+      montoBruto: newBruto,
+      ahorro: newAhorro,
+      porcentajeAhorro: newPorcentaje,
+      updatedAt: serverTimestamp()
+    };
+    if (categoria) updatePayload.categoria = categoria;
+
+    transaction.update(transaccionRef, updatePayload);
+
+    if (diffNeto !== 0 || diffAhorro !== 0) {
+      const balUpdate = {};
+      const resUpdate = {};
+      if (diffNeto !== 0) {
+        balUpdate.montoActual = roundCurrency((balData.montoActual || 0) + diffNeto);
+        resUpdate.totalIngresos = clampNonNegative((resData.totalIngresos || 0) + diffNeto);
+      }
+      if (diffAhorro !== 0) {
+        balUpdate.totalAhorros = clampNonNegative((balData.totalAhorros || 0) + diffAhorro);
+        resUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) + diffAhorro);
+      }
+      transaction.set(balancesRef, balUpdate, { merge: true });
+      transaction.set(resumenRef, resUpdate, { merge: true });
+    }
+  });
 }
 
-export async function deleteIngresoUser(userId, id, { mes, anio, monto }) {
-  const clave = `${mes}_${anio}`;
+export async function deleteIngresoUser(userId, id, { mes, anio } = {}) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  await deleteDoc(transaccionRef);
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) return;
 
-  await updateDoc(balancesRef, {
-    montoActual: increment(-Number(monto))
-  });
+    const txData = txSnap.data();
+    const neto = roundCurrency(txData.monto);
+    const ahorro = roundCurrency(txData.ahorro || 0);
+    const clave = txData.claveMesAnio || (mes && anio ? `${mes}_${anio}` : `${txData.mes}_${txData.anio}`);
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  await updateDoc(resumenRef, {
-    totalIngresos: increment(-Number(monto))
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      transaction.get(resumenRef)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap.exists() ? resSnap.data() : {};
+
+    transaction.delete(transaccionRef);
+
+    const balUpdate = {
+      montoActual: roundCurrency((balData.montoActual || 0) - neto)
+    };
+    const resUpdate = {
+      totalIngresos: clampNonNegative((resData.totalIngresos || 0) - neto)
+    };
+
+    if (ahorro > 0) {
+      balUpdate.totalAhorros = clampNonNegative((balData.totalAhorros || 0) - ahorro);
+      resUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) - ahorro);
+    }
+
+    transaction.set(balancesRef, balUpdate, { merge: true });
+    transaction.set(resumenRef, resUpdate, { merge: true });
   });
 }
 
 export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null }) {
   const clave = `${mes}_${anio}`;
   const transaccionesRef = collection(db, "users", userId, "transacciones");
+  const newTxRef = doc(transaccionesRef);
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const montoNum = Number(monto);
-  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+  const montoNum = roundCurrency(monto);
+  const impactoSaldo = afectaSaldo ? roundCurrency(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
 
-  await addDoc(transaccionesRef, {
-    tipo: "ahorro",
-    monto: montoNum,
-    moneda,
-    categoria,
-    descripcion: descripcion.trim() || `Ahorro en ${categoria}`,
-    afectaSaldo: Boolean(afectaSaldo),
-    montoSaldoImpacto: impactoSaldo,
-    mes,
-    anio: Number(anio),
-    claveMesAnio: clave,
-    createdAt: serverTimestamp()
+  await runTransaction(db, async (transaction) => {
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
+
+    transaction.set(newTxRef, {
+      tipo: "ahorro",
+      monto: montoNum,
+      moneda,
+      categoria,
+      descripcion: descripcion.trim() || `Ahorro en ${categoria}`,
+      afectaSaldo: Boolean(afectaSaldo),
+      montoSaldoImpacto: impactoSaldo,
+      mes,
+      anio: Number(anio),
+      claveMesAnio: clave,
+      createdAt: serverTimestamp()
+    });
+
+    const balanceUpdate = {};
+    if (moneda === "USD") {
+      balanceUpdate.totalAhorrosUSD = clampNonNegative((balData.totalAhorrosUSD || 0) + montoNum);
+    } else if (moneda === "EUR") {
+      balanceUpdate.totalAhorrosEUR = clampNonNegative((balData.totalAhorrosEUR || 0) + montoNum);
+    } else {
+      balanceUpdate.totalAhorros = clampNonNegative((balData.totalAhorros || 0) + montoNum);
+    }
+
+    if (afectaSaldo && impactoSaldo > 0) {
+      balanceUpdate.montoActual = roundCurrency((balData.montoActual || 0) - impactoSaldo);
+    }
+
+    transaction.set(balancesRef, balanceUpdate, { merge: true });
+
+    if (moneda === "ARS") {
+      transaction.set(resumenRef, {
+        totalAhorros: clampNonNegative((resData.totalAhorros || 0) + montoNum)
+      }, { merge: true });
+    }
   });
-
-  const balanceUpdate = {};
-  if (moneda === "USD") {
-    balanceUpdate.totalAhorrosUSD = increment(montoNum);
-  } else if (moneda === "EUR") {
-    balanceUpdate.totalAhorrosEUR = increment(montoNum);
-  } else {
-    balanceUpdate.totalAhorros = increment(montoNum);
-  }
-
-  if (afectaSaldo && impactoSaldo > 0) {
-    balanceUpdate.montoActual = increment(-impactoSaldo);
-  }
-
-  await setDoc(balancesRef, balanceUpdate, { merge: true });
-
-  if (moneda === "ARS") {
-    await setDoc(resumenRef, {
-      totalAhorros: increment(montoNum)
-    }, { merge: true });
-  }
 }
 
 export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "ARS", categoria = "Emergencia", descripcion = "", afectaSaldo = false, montoSaldoImpacto = null }) {
   const clave = `${mes}_${anio}`;
   const transaccionesRef = collection(db, "users", userId, "transacciones");
+  const newTxRef = doc(transaccionesRef);
   const balancesRef = doc(db, "users", userId, "config", "balances");
   const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const montoNum = Number(monto);
-  const impactoSaldo = afectaSaldo ? Number(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
+  const montoNum = roundCurrency(monto);
+  const impactoSaldo = afectaSaldo ? roundCurrency(montoSaldoImpacto !== null && montoSaldoImpacto !== undefined ? montoSaldoImpacto : montoNum) : 0;
 
-  await addDoc(transaccionesRef, {
-    tipo: "extraccion",
-    monto: montoNum,
-    moneda,
-    categoria,
-    descripcion: descripcion.trim() || `Extracción de ${categoria}`,
-    afectaSaldo: Boolean(afectaSaldo),
-    montoSaldoImpacto: impactoSaldo,
-    mes,
-    anio: Number(anio),
-    claveMesAnio: clave,
-    createdAt: serverTimestamp()
+  await runTransaction(db, async (transaction) => {
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
+
+    transaction.set(newTxRef, {
+      tipo: "extraccion",
+      monto: montoNum,
+      moneda,
+      categoria,
+      descripcion: descripcion.trim() || `Extracción de ${categoria}`,
+      afectaSaldo: Boolean(afectaSaldo),
+      montoSaldoImpacto: impactoSaldo,
+      mes,
+      anio: Number(anio),
+      claveMesAnio: clave,
+      createdAt: serverTimestamp()
+    });
+
+    const balanceUpdate = {};
+    if (moneda === "USD") {
+      balanceUpdate.totalAhorrosUSD = clampNonNegative((balData.totalAhorrosUSD || 0) - montoNum);
+    } else if (moneda === "EUR") {
+      balanceUpdate.totalAhorrosEUR = clampNonNegative((balData.totalAhorrosEUR || 0) - montoNum);
+    } else {
+      balanceUpdate.totalAhorros = clampNonNegative((balData.totalAhorros || 0) - montoNum);
+    }
+
+    if (afectaSaldo && impactoSaldo > 0) {
+      balanceUpdate.montoActual = roundCurrency((balData.montoActual || 0) + impactoSaldo);
+    }
+
+    transaction.set(balancesRef, balanceUpdate, { merge: true });
+
+    if (moneda === "ARS") {
+      transaction.set(resumenRef, {
+        totalExtracciones: clampNonNegative((resData.totalExtracciones || 0) + montoNum)
+      }, { merge: true });
+    }
   });
-
-  const balanceUpdate = {};
-  if (moneda === "USD") {
-    balanceUpdate.totalAhorrosUSD = increment(-montoNum);
-  } else if (moneda === "EUR") {
-    balanceUpdate.totalAhorrosEUR = increment(-montoNum);
-  } else {
-    balanceUpdate.totalAhorros = increment(-montoNum);
-  }
-
-  if (afectaSaldo && impactoSaldo > 0) {
-    balanceUpdate.montoActual = increment(impactoSaldo);
-  }
-
-  await setDoc(balancesRef, balanceUpdate, { merge: true });
-
-  if (moneda === "ARS") {
-    await setDoc(resumenRef, {
-      totalExtracciones: increment(montoNum)
-    }, { merge: true });
-  }
 }
 
 export async function getDetalleAhorrosUser(userId) {
   if (!userId) return [];
   try {
     const transaccionesRef = collection(db, "users", userId, "transacciones");
-    const snap = await getDocs(transaccionesRef);
+    const q = query(transaccionesRef, where("tipo", "in", ["ahorro", "extraccion"]));
+    const snap = await getDocs(q);
     const ahorros = [];
     snap.forEach((d) => {
-      const data = d.data();
-      if (data.tipo === "ahorro" || data.tipo === "extraccion") {
-        ahorros.push({ id: d.id, ...data });
-      }
+      ahorros.push({ id: d.id, ...d.data() });
     });
 
     ahorros.sort((a, b) => {
@@ -438,197 +643,231 @@ export async function getDetalleAhorrosUser(userId) {
 export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto, moneda = "ARS", categoria }) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const clave = `${oldItem.mes}_${oldItem.anio}`;
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const oldMonto = Number(oldItem.monto);
-  const newMonto = Number(monto);
-  const oldMoneda = oldItem.moneda || "ARS";
-  const newMoneda = moneda || "ARS";
-  const esExtraccion = oldItem.tipo === "extraccion";
-  const afectaSaldo = Boolean(oldItem.afectaSaldo);
-  const oldImpacto = afectaSaldo ? Number(oldItem.montoSaldoImpacto !== undefined ? oldItem.montoSaldoImpacto : oldMonto) : 0;
-  let newImpacto = oldImpacto;
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) {
+      throw new Error("El registro de ahorro no existe.");
+    }
+    const stored = txSnap.data();
+    const clave = stored.claveMesAnio || `${oldItem.mes}_${oldItem.anio}`;
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  if (afectaSaldo) {
-    if (oldMoneda === newMoneda && oldMonto > 0 && Math.abs(oldImpacto - oldMonto) > 0.001) {
-      newImpacto = Math.round((oldImpacto / oldMonto) * newMonto * 100) / 100;
+    const oldMonto = roundCurrency(stored.monto);
+    const newMonto = roundCurrency(monto);
+    const oldMoneda = stored.moneda || "ARS";
+    const newMoneda = moneda || "ARS";
+    const esExtraccion = stored.tipo === "extraccion";
+    const afectaSaldo = Boolean(stored.afectaSaldo);
+    const oldImpacto = afectaSaldo ? roundCurrency(stored.montoSaldoImpacto !== undefined ? stored.montoSaldoImpacto : oldMonto) : 0;
+    let newImpacto = oldImpacto;
+
+    if (afectaSaldo) {
+      if (oldMoneda === newMoneda && oldMonto > 0 && Math.abs(oldImpacto - oldMonto) > 0.001) {
+        newImpacto = roundCurrency((oldImpacto / oldMonto) * newMonto);
+      } else {
+        newImpacto = newMonto;
+      }
+    }
+
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      (oldMoneda === "ARS" || newMoneda === "ARS") ? transaction.get(resumenRef) : Promise.resolve(null)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
+
+    const updateFields = {
+      descripcion: descripcion.trim(),
+      monto: newMonto,
+      moneda: newMoneda,
+      categoria,
+      updatedAt: serverTimestamp()
+    };
+    if (afectaSaldo) {
+      updateFields.montoSaldoImpacto = newImpacto;
+    }
+
+    transaction.update(transaccionRef, updateFields);
+
+    const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
+    const balanceUpdate = {};
+
+    if (oldMoneda === newMoneda) {
+      const diff = esExtraccion ? -(newMonto - oldMonto) : (newMonto - oldMonto);
+      if (diff !== 0) {
+        const field = getBalField(newMoneda);
+        balanceUpdate[field] = clampNonNegative((balData[field] || 0) + diff);
+      }
     } else {
-      newImpacto = newMonto;
+      const oldField = getBalField(oldMoneda);
+      const newField = getBalField(newMoneda);
+      const oldDiff = esExtraccion ? oldMonto : -oldMonto;
+      const newDiff = esExtraccion ? -newMonto : newMonto;
+      balanceUpdate[oldField] = clampNonNegative((balData[oldField] || 0) + oldDiff);
+      balanceUpdate[newField] = clampNonNegative((balData[newField] || 0) + newDiff);
     }
-  }
 
-  const updateFields = {
-    descripcion: descripcion.trim(),
-    monto: newMonto,
-    moneda: newMoneda,
-    categoria,
-    updatedAt: serverTimestamp()
-  };
-
-  if (afectaSaldo) {
-    updateFields.montoSaldoImpacto = newImpacto;
-  }
-
-  await updateDoc(transaccionRef, updateFields);
-
-  const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
-  const balanceUpdate = {};
-
-  if (oldMoneda === newMoneda) {
-    const diff = esExtraccion ? -(newMonto - oldMonto) : (newMonto - oldMonto);
-    if (diff !== 0) {
-      balanceUpdate[getBalField(newMoneda)] = increment(diff);
-    }
-  } else {
-    const oldDiff = esExtraccion ? oldMonto : -oldMonto;
-    const newDiff = esExtraccion ? -newMonto : newMonto;
-    balanceUpdate[getBalField(oldMoneda)] = increment(oldDiff);
-    balanceUpdate[getBalField(newMoneda)] = increment(newDiff);
-  }
-
-  if (afectaSaldo) {
-    const impactoDiff = newImpacto - oldImpacto;
-    if (impactoDiff !== 0) {
-      const saldoDelta = esExtraccion ? impactoDiff : -impactoDiff;
-      balanceUpdate.montoActual = increment(saldoDelta);
-    }
-  }
-
-  if (Object.keys(balanceUpdate).length > 0) {
-    await setDoc(balancesRef, balanceUpdate, { merge: true });
-  }
-
-  if (oldMoneda === "ARS" || newMoneda === "ARS") {
-    const resumenUpdate = {};
-    if (oldMoneda === "ARS" && newMoneda === "ARS") {
-      const diff = newMonto - oldMonto;
-      if (esExtraccion) {
-        resumenUpdate.totalExtracciones = increment(diff);
-      } else {
-        resumenUpdate.totalAhorros = increment(diff);
-      }
-    } else if (oldMoneda === "ARS") {
-      if (esExtraccion) {
-        resumenUpdate.totalExtracciones = increment(-oldMonto);
-      } else {
-        resumenUpdate.totalAhorros = increment(-oldMonto);
-      }
-    } else if (newMoneda === "ARS") {
-      if (esExtraccion) {
-        resumenUpdate.totalExtracciones = increment(newMonto);
-      } else {
-        resumenUpdate.totalAhorros = increment(newMonto);
+    if (afectaSaldo) {
+      const impactoDiff = roundCurrency(newImpacto - oldImpacto);
+      if (impactoDiff !== 0) {
+        const saldoDelta = esExtraccion ? impactoDiff : -impactoDiff;
+        balanceUpdate.montoActual = roundCurrency((balData.montoActual || 0) + saldoDelta);
       }
     }
-    if (Object.keys(resumenUpdate).length > 0) {
-      await setDoc(resumenRef, resumenUpdate, { merge: true });
+
+    if (Object.keys(balanceUpdate).length > 0) {
+      transaction.set(balancesRef, balanceUpdate, { merge: true });
     }
-  }
+
+    if (oldMoneda === "ARS" || newMoneda === "ARS") {
+      const resumenUpdate = {};
+      if (oldMoneda === "ARS" && newMoneda === "ARS") {
+        const diff = roundCurrency(newMonto - oldMonto);
+        if (esExtraccion) {
+          resumenUpdate.totalExtracciones = clampNonNegative((resData.totalExtracciones || 0) + diff);
+        } else {
+          resumenUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) + diff);
+        }
+      } else if (oldMoneda === "ARS") {
+        if (esExtraccion) {
+          resumenUpdate.totalExtracciones = clampNonNegative((resData.totalExtracciones || 0) - oldMonto);
+        } else {
+          resumenUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) - oldMonto);
+        }
+      } else if (newMoneda === "ARS") {
+        if (esExtraccion) {
+          resumenUpdate.totalExtracciones = clampNonNegative((resData.totalExtracciones || 0) + newMonto);
+        } else {
+          resumenUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) + newMonto);
+        }
+      }
+      if (Object.keys(resumenUpdate).length > 0) {
+        transaction.set(resumenRef, resumenUpdate, { merge: true });
+      }
+    }
+  });
 }
 
-export async function deleteAhorroUser(userId, id, item) {
+export async function deleteAhorroUser(userId, id, item = {}) {
   const transaccionRef = doc(db, "users", userId, "transacciones", id);
   const balancesRef = doc(db, "users", userId, "config", "balances");
-  const clave = `${item.mes}_${item.anio}`;
-  const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  await deleteDoc(transaccionRef);
+  await runTransaction(db, async (transaction) => {
+    const txSnap = await transaction.get(transaccionRef);
+    if (!txSnap.exists()) return;
 
-  const monto = Number(item.monto);
-  const moneda = item.moneda || "ARS";
-  const esExtraccion = item.tipo === "extraccion";
-  const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
+    const stored = txSnap.data();
+    const monto = roundCurrency(stored.monto);
+    const moneda = stored.moneda || "ARS";
+    const esExtraccion = stored.tipo === "extraccion";
+    const clave = stored.claveMesAnio || `${stored.mes || item.mes}_${stored.anio || item.anio}`;
+    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
 
-  const diff = esExtraccion ? monto : -monto;
-  const balanceUpdate = { [getBalField(moneda)]: increment(diff) };
+    const [balSnap, resSnap] = await Promise.all([
+      transaction.get(balancesRef),
+      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+    ]);
+    const balData = balSnap.exists() ? balSnap.data() : {};
+    const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
 
-  if (item.afectaSaldo) {
-    const impacto = Number(item.montoSaldoImpacto !== undefined ? item.montoSaldoImpacto : monto);
-    if (impacto > 0) {
-      balanceUpdate.montoActual = increment(esExtraccion ? -impacto : impacto);
+    transaction.delete(transaccionRef);
+
+    const getBalField = (m) => m === "USD" ? "totalAhorrosUSD" : m === "EUR" ? "totalAhorrosEUR" : "totalAhorros";
+    const field = getBalField(moneda);
+    const diff = esExtraccion ? monto : -monto;
+    const balanceUpdate = {
+      [field]: clampNonNegative((balData[field] || 0) + diff)
+    };
+
+    if (stored.afectaSaldo) {
+      const impacto = roundCurrency(stored.montoSaldoImpacto !== undefined ? stored.montoSaldoImpacto : monto);
+      if (impacto > 0) {
+        const saldoDelta = esExtraccion ? -impacto : impacto;
+        balanceUpdate.montoActual = roundCurrency((balData.montoActual || 0) + saldoDelta);
+      }
     }
-  }
 
-  await setDoc(balancesRef, balanceUpdate, { merge: true });
+    transaction.set(balancesRef, balanceUpdate, { merge: true });
 
-  if (moneda === "ARS") {
-    const field = esExtraccion ? "totalExtracciones" : "totalAhorros";
-    await setDoc(resumenRef, { [field]: increment(-monto) }, { merge: true });
-  }
+    if (moneda === "ARS") {
+      const resField = esExtraccion ? "totalExtracciones" : "totalAhorros";
+      transaction.set(resumenRef, {
+        [resField]: clampNonNegative((resData[resField] || 0) - monto)
+      }, { merge: true });
+    }
+  });
 }
 
 export async function getAhorrosYearUser(userId, anio) {
-  const netosPorMes = [];
+  const snaps = await Promise.all(
+    MESES.map((mes) => getDoc(doc(db, "users", userId, "resumenesMensuales", `${mes}_${anio}`)))
+  );
 
-  for (const mes of MESES) {
-    const clave = `${mes}_${anio}`;
-    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
-    const snap = await getDoc(resumenRef);
-
+  return MESES.map((mes, idx) => {
+    const snap = snaps[idx];
     let ahorros = 0;
     let extracciones = 0;
-
     if (snap.exists()) {
       const data = snap.data();
       ahorros = Number(data.totalAhorros || 0);
       extracciones = Number(data.totalExtracciones || 0);
     }
-
-    netosPorMes.push({
+    return {
       mes,
-      monto: ahorros - extracciones
-    });
-  }
-
-  return netosPorMes;
+      monto: roundCurrency(ahorros - extracciones)
+    };
+  });
 }
 
 export async function getResumenAnualUser(userId, anio) {
+  const snaps = await Promise.all(
+    MESES.map((mes) => getDoc(doc(db, "users", userId, "resumenesMensuales", `${mes}_${anio}`)))
+  );
+
   const ingresosMensuales = [];
   const gastosMensuales = [];
   const ahorrosMensuales = [];
+  const extraccionesMensuales = [];
   const restosMesAnterior = [];
   const restosTotales = [];
 
   let totalAnualIngresos = 0;
   let totalAnualGastos = 0;
   let totalAnualAhorros = 0;
+  let totalAnualExtracciones = 0;
 
   for (let i = 0; i < MESES.length; i++) {
-    const mes = MESES[i];
-    const clave = `${mes}_${anio}`;
-    const resumenRef = doc(db, "users", userId, "resumenesMensuales", clave);
-    const snap = await getDoc(resumenRef);
-
+    const snap = snaps[i];
     let ing = 0;
     let gas = 0;
     let aho = 0;
+    let ext = 0;
 
     if (snap.exists()) {
       const data = snap.data();
-      ing = Number(data.totalIngresos || 0);
-      gas = Number(data.totalGastos || 0);
-      aho = Number(data.totalAhorros || 0);
+      ing = roundCurrency(data.totalIngresos || 0);
+      gas = roundCurrency(data.totalGastos || 0);
+      aho = roundCurrency(data.totalAhorros || 0);
+      ext = roundCurrency(data.totalExtracciones || 0);
     }
 
     ingresosMensuales.push(ing);
     gastosMensuales.push(gas);
     ahorrosMensuales.push(aho);
+    extraccionesMensuales.push(ext);
 
-    totalAnualIngresos += ing;
-    totalAnualGastos += gas;
-    totalAnualAhorros += aho;
+    totalAnualIngresos = roundCurrency(totalAnualIngresos + ing);
+    totalAnualGastos = roundCurrency(totalAnualGastos + gas);
+    totalAnualAhorros = roundCurrency(totalAnualAhorros + aho);
+    totalAnualExtracciones = roundCurrency(totalAnualExtracciones + ext);
 
-    let restoAnt = 0;
-    if (i === 0) {
-      restoAnt = 0;
-    } else {
-      restoAnt = ingresosMensuales[i - 1] - gastosMensuales[i - 1] + restosMesAnterior[i - 1];
-    }
+    const restoAnt = i === 0
+      ? 0
+      : roundCurrency(ingresosMensuales[i - 1] - gastosMensuales[i - 1] + restosMesAnterior[i - 1]);
     restosMesAnterior.push(restoAnt);
 
-    const restoTot = ing - gas + restoAnt;
+    const restoTot = roundCurrency(ing - gas + restoAnt);
     restosTotales.push(restoTot);
   }
 
@@ -636,11 +875,97 @@ export async function getResumenAnualUser(userId, anio) {
     ingresosMensuales,
     gastosMensuales,
     ahorrosMensuales,
+    extraccionesMensuales,
     restosMesAnterior,
     restosTotales,
     totalAnualIngresos,
     totalAnualGastos,
-    totalAnualAhorros
+    totalAnualAhorros,
+    totalAnualExtracciones,
+    ahorroNetoAnual: roundCurrency(totalAnualAhorros - totalAnualExtracciones)
+  };
+}
+
+export async function reconcileUserLedger(userId) {
+  if (!userId) throw new Error("Se requiere usuario autenticado.");
+
+  const transRef = collection(db, "users", userId, "transacciones");
+  const balancesRef = doc(db, "users", userId, "config", "balances");
+  const resumenesColRef = collection(db, "users", userId, "resumenesMensuales");
+
+  const [transSnap, balSnap, resSnap] = await Promise.all([
+    getDocs(transRef),
+    getDoc(balancesRef),
+    getDocs(resumenesColRef)
+  ]);
+
+  const transactions = [];
+  transSnap.forEach((d) => transactions.push({ id: d.id, ...d.data() }));
+
+  const currentBal = balSnap.exists() ? balSnap.data() : {};
+  const previousBalances = {
+    montoActual: roundCurrency(currentBal.montoActual || 0),
+    totalAhorros: roundCurrency(currentBal.totalAhorros || currentBal.totalAhorrosARS || 0),
+    totalAhorrosUSD: roundCurrency(currentBal.totalAhorrosUSD || 0),
+    totalAhorrosEUR: roundCurrency(currentBal.totalAhorrosEUR || 0)
+  };
+
+  const { balances: reconciledBalances, resumenesPorMes } = computeLedgerFromTransactions(transactions);
+
+  const hadBalanceDiscrepancy =
+    Math.abs(previousBalances.montoActual - reconciledBalances.montoActual) > 0.009 ||
+    Math.abs(previousBalances.totalAhorros - reconciledBalances.totalAhorros) > 0.009 ||
+    Math.abs(previousBalances.totalAhorrosUSD - reconciledBalances.totalAhorrosUSD) > 0.009 ||
+    Math.abs(previousBalances.totalAhorrosEUR - reconciledBalances.totalAhorrosEUR) > 0.009;
+
+  await setDoc(balancesRef, {
+    ...reconciledBalances,
+    reconciledAt: serverTimestamp()
+  }, { merge: true });
+
+  const existingResumenMap = {};
+  resSnap.forEach((d) => {
+    existingResumenMap[d.id] = d.data();
+  });
+
+  const allKeys = new Set([...Object.keys(existingResumenMap), ...Object.keys(resumenesPorMes)]);
+  const entriesToWrite = [];
+  let hadSummaryDiscrepancy = false;
+
+  allKeys.forEach((clave) => {
+    const target = resumenesPorMes[clave] || {
+      totalIngresos: 0,
+      totalGastos: 0,
+      totalAhorros: 0,
+      totalExtracciones: 0
+    };
+    const curr = existingResumenMap[clave] || {};
+    if (
+      Math.abs(roundCurrency(curr.totalIngresos || 0) - target.totalIngresos) > 0.009 ||
+      Math.abs(roundCurrency(curr.totalGastos || 0) - target.totalGastos) > 0.009 ||
+      Math.abs(roundCurrency(curr.totalAhorros || 0) - target.totalAhorros) > 0.009 ||
+      Math.abs(roundCurrency(curr.totalExtracciones || 0) - target.totalExtracciones) > 0.009
+    ) {
+      hadSummaryDiscrepancy = true;
+    }
+    entriesToWrite.push([clave, target]);
+  });
+
+  const chunkSize = 400;
+  for (let i = 0; i < entriesToWrite.length; i += chunkSize) {
+    const batch = writeBatch(db);
+    entriesToWrite.slice(i, i + chunkSize).forEach(([clave, target]) => {
+      batch.set(doc(db, "users", userId, "resumenesMensuales", clave), target, { merge: true });
+    });
+    await batch.commit();
+  }
+
+  return {
+    transactionsProcessed: transactions.length,
+    monthsUpdated: entriesToWrite.length,
+    previousBalances,
+    reconciledBalances,
+    hadDiscrepancy: hadBalanceDiscrepancy || hadSummaryDiscrepancy
   };
 }
 

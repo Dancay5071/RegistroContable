@@ -27,7 +27,8 @@ import {
   MONEDAS,
   MONEDAS_LATAM,
   MONEDAS_GLOBAL,
-  getMonedaInfo
+  getMonedaInfo,
+  roundCurrency
 } from "../src/utils/formatters.js";
 import { 
   getCategoriaGasto, 
@@ -39,6 +40,7 @@ import {
 } from "../src/utils/categories.js";
 import {
   getRateForCurrency,
+  convertCurrency,
   DEFAULT_RATES_LATAM
 } from "../src/services/dolarService.js";
 import { 
@@ -78,6 +80,12 @@ import {
 import { 
   calculateSubscription 
 } from "../src/services/dbService.js";
+import { computeLedgerFromTransactions } from "../src/utils/ledger.js";
+import {
+  addDemoIngreso,
+  updateDemoIngreso,
+  deleteDemoIngreso
+} from "../src/services/demoData.js";
 import {
   isValidPaymentUrl,
   sanitizeWhatsappNumber,
@@ -308,6 +316,44 @@ try {
 
   const spoofedAdmin = calculateSubscription({ status: "active", plan: "admin_unlimited", isAdmin: true }, null, "intruso@correo.com", { uid: "fake_uid", email: "intruso@correo.com" });
   assert(spoofedAdmin.isAdmin === false, "calculateSubscription: rechaza escalada a isAdmin desde documento Firestore no autorizado");
+
+  assert(roundCurrency(0.1 + 0.2) === 0.3, "roundCurrency: elimina error de coma flotante (0.1 + 0.2 === 0.3)");
+  assert(convertCurrency(100, "USD", "ARS", { blue: { venta: 1500 } }, { ARS: 1500 }) === 150000, "convertCurrency: convierte 100 USD a ARS correctamente");
+  assert(convertCurrency(1500, "ARS", "ARS") === 1500, "convertCurrency: misma moneda mantiene valor");
+
+  const ledgerSample = [
+    { tipo: "ingreso", monto: 80000, ahorro: 20000, mes: "Enero", anio: 2026 },
+    { tipo: "gasto", monto: 15000, estadoPago: "pagado", mes: "Enero", anio: 2026 },
+    { tipo: "gasto", monto: 5000, estadoPago: "pendiente", mes: "Enero", anio: 2026 },
+    { tipo: "ahorro", monto: 10000, moneda: "ARS", afectaSaldo: true, montoSaldoImpacto: 10000, mes: "Enero", anio: 2026 },
+    { tipo: "ahorro", monto: 100, moneda: "USD", afectaSaldo: false, mes: "Enero", anio: 2026 },
+    { tipo: "extraccion", monto: 20, moneda: "USD", afectaSaldo: false, mes: "Enero", anio: 2026 }
+  ];
+  const computedLedger = computeLedgerFromTransactions(ledgerSample);
+  assert(computedLedger.balances.montoActual === 55000, "computeLedgerFromTransactions: Saldo Disponible ignora gastos pendientes y descuenta ahorros con afectaSaldo");
+  assert(computedLedger.balances.totalAhorros === 30000, "computeLedgerFromTransactions: suma ahorro de ingreso + ahorro directo ARS");
+  assert(computedLedger.balances.totalAhorrosUSD === 80, "computeLedgerFromTransactions: calcula neto de ahorros y extracciones USD");
+  assert(computedLedger.resumenesPorMes["Enero_2026"].totalGastos === 15000, "computeLedgerFromTransactions: resumen mensual solo incluye gastos pagados");
+
+  const balIngAntes = { ...getDemoBalances() };
+  const ingCreado = addDemoIngreso("Diciembre", 2026, {
+    descripcion: "Bono Test Auditoria",
+    montoBruto: 100000,
+    porcentajeAhorro: 20,
+    categoria: "Sueldo"
+  });
+  updateDemoIngreso("Diciembre", 2026, ingCreado.id, {
+    descripcion: "Bono Editado",
+    monto: 90000,
+    categoria: "Sueldo"
+  });
+  const balIngEdit = getDemoBalances();
+  assert(balIngEdit.montoActual === roundCurrency(balIngAntes.montoActual + 90000), "updateDemoIngreso: ajusta Saldo Disponible y preserva ahorro");
+  assert(balIngEdit.totalAhorros === roundCurrency(balIngAntes.totalAhorros + 20000), "updateDemoIngreso: mantiene ahorro original al editar neto");
+  deleteDemoIngreso("Diciembre", 2026, ingCreado.id);
+  const balIngDel = getDemoBalances();
+  assert(balIngDel.montoActual === roundCurrency(balIngAntes.montoActual), "deleteDemoIngreso: revierte Saldo Disponible");
+  assert(balIngDel.totalAhorros === roundCurrency(balIngAntes.totalAhorros), "deleteDemoIngreso: revierte ahorro asociado al ingreso eliminado");
 
   await saveBillingConfig({
     monthlyLink: "https://mpago.la/testMonthly",

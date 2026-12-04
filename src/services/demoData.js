@@ -1,4 +1,5 @@
-import { MESES } from "../utils/formatters";
+import { MESES, roundCurrency } from "../utils/formatters";
+import { clampNonNegative, computeLedgerFromTransactions } from "../utils/ledger";
 
 const STORAGE_KEY = "fintrack_demo_data_v2";
 const LEGACY_STORAGE_KEY = "fintrack_demo_data_v1";
@@ -422,9 +423,36 @@ export function updateDemoIngreso(mes, anio, target, nuevoIngreso) {
     index = lista.findIndex((i) => i.id === nuevoIngreso.id);
   }
   if (index >= 0 && index < lista.length) {
-    const diff = nuevoIngreso.monto - lista[index].monto;
-    lista[index] = nuevoIngreso;
-    store.balances.montoActual = (store.balances.montoActual || 0) + diff;
+    const prev = lista[index];
+    const oldNeto = roundCurrency(prev.monto || 0);
+    const oldAhorro = roundCurrency(prev.ahorro || 0);
+    const newNeto = roundCurrency(nuevoIngreso.monto);
+    const newAhorro = nuevoIngreso.ahorro !== undefined ? clampNonNegative(nuevoIngreso.ahorro) : oldAhorro;
+    const newBruto = roundCurrency(newNeto + newAhorro);
+    const newPorcentaje = newBruto > 0 ? Number(((newAhorro / newBruto) * 100).toFixed(1)) : 0;
+
+    const diffNeto = roundCurrency(newNeto - oldNeto);
+    const diffAhorro = roundCurrency(newAhorro - oldAhorro);
+
+    lista[index] = {
+      ...prev,
+      ...nuevoIngreso,
+      monto: newNeto,
+      montoBruto: newBruto,
+      ahorro: newAhorro,
+      porcentajeAhorro: newPorcentaje
+    };
+
+    store.balances.montoActual = roundCurrency((store.balances.montoActual || 0) + diffNeto);
+    if (diffAhorro !== 0) {
+      store.balances.totalAhorros = clampNonNegative((store.balances.totalAhorros || 0) + diffAhorro);
+      if (!store.ahorrosPorMes[clave]) {
+        store.ahorrosPorMes[clave] = { totalAhorros: 0 };
+      }
+      store.ahorrosPorMes[clave].totalAhorros = clampNonNegative(
+        (store.ahorrosPorMes[clave].totalAhorros || 0) + diffAhorro
+      );
+    }
     saveDemoStore(store);
   }
 }
@@ -436,8 +464,18 @@ export function deleteDemoIngreso(mes, anio, target) {
   const index = typeof target === "number" ? target : lista.findIndex((i) => i.id === target);
   if (index >= 0 && index < lista.length) {
     const eliminado = lista[index];
+    const neto = roundCurrency(eliminado.monto || 0);
+    const ahorro = roundCurrency(eliminado.ahorro || 0);
     lista.splice(index, 1);
-    store.balances.montoActual = Math.max(0, (store.balances.montoActual || 0) - eliminado.monto);
+    store.balances.montoActual = roundCurrency((store.balances.montoActual || 0) - neto);
+    if (ahorro > 0) {
+      store.balances.totalAhorros = clampNonNegative((store.balances.totalAhorros || 0) - ahorro);
+      if (store.ahorrosPorMes[clave]) {
+        store.ahorrosPorMes[clave].totalAhorros = clampNonNegative(
+          (store.ahorrosPorMes[clave].totalAhorros || 0) - ahorro
+        );
+      }
+    }
     saveDemoStore(store);
   }
 }
@@ -787,6 +825,8 @@ export function getDemoAllTransacciones() {
         monto: Number(a.monto || 0),
         moneda: a.moneda || "ARS",
         categoria: a.categoria || "Ahorro General",
+        afectaSaldo: Boolean(a.afectaSaldo),
+        montoSaldoImpacto: a.montoSaldoImpacto,
         mes: a.mes || "",
         anio: Number(a.anio || new Date().getFullYear()),
         fecha: a.fecha
@@ -795,6 +835,39 @@ export function getDemoAllTransacciones() {
   }
 
   return list;
+}
+
+export function reconcileDemoLedger() {
+  const store = getDemoStore();
+  const allTx = getDemoAllTransacciones();
+  const previousBalances = {
+    montoActual: roundCurrency(store.balances?.montoActual || 0),
+    totalAhorros: roundCurrency(store.balances?.totalAhorros || 0),
+    totalAhorrosUSD: roundCurrency(store.balances?.totalAhorrosUSD || 0),
+    totalAhorrosEUR: roundCurrency(store.balances?.totalAhorrosEUR || 0)
+  };
+
+  const { balances: reconciledBalances, resumenesPorMes } = computeLedgerFromTransactions(allTx);
+
+  const hadDiscrepancy =
+    Math.abs(previousBalances.montoActual - reconciledBalances.montoActual) > 0.009 ||
+    Math.abs(previousBalances.totalAhorros - reconciledBalances.totalAhorros) > 0.009 ||
+    Math.abs(previousBalances.totalAhorrosUSD - reconciledBalances.totalAhorrosUSD) > 0.009 ||
+    Math.abs(previousBalances.totalAhorrosEUR - reconciledBalances.totalAhorrosEUR) > 0.009;
+
+  store.balances = { ...reconciledBalances };
+  Object.entries(resumenesPorMes).forEach(([clave, res]) => {
+    store.ahorrosPorMes[clave] = { totalAhorros: res.totalAhorros };
+  });
+  saveDemoStore(store);
+
+  return {
+    transactionsProcessed: allTx.length,
+    monthsUpdated: Object.keys(resumenesPorMes).length,
+    previousBalances,
+    reconciledBalances,
+    hadDiscrepancy
+  };
 }
 
 export function getDemoSubscription() {

@@ -120,6 +120,7 @@ export default function QuickMovementModal() {
         const payloadGasto = {
           descripcion: descFinal,
           monto: montoNum,
+          moneda: monedaCuenta,
           categoria: categoriaGasto
         };
 
@@ -172,6 +173,7 @@ export default function QuickMovementModal() {
           addDemoIngreso(mes, anio, {
             descripcion: descFinal,
             montoBruto: montoNum,
+            moneda: monedaCuenta,
             ahorro: ahorroFinal,
             montoAhorro: ahorroFinal,
             porcentajeAhorro: porcentajeFinal,
@@ -183,6 +185,7 @@ export default function QuickMovementModal() {
             anio,
             descripcion: descFinal,
             montoBruto: montoNum,
+            moneda: monedaCuenta,
             montoAhorro: ahorroFinal,
             porcentajeAhorro: porcentajeFinal,
             categoria: categoriaIngreso

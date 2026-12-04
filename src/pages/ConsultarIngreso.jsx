@@ -144,10 +144,15 @@ export default function ConsultarIngreso() {
       return;
     }
 
+    const ahorroItem = Number(item.ahorro || 0);
+    const impactoTexto = ahorroItem > 0
+      ? `Se deducirá ${formatoMoneda(item.monto)} de tu Saldo Disponible y ${formatoMoneda(ahorroItem)} de tu Total Ahorrado.`
+      : `Se deducirá ${formatoMoneda(item.monto)} de tu Saldo Disponible.`;
+
     requestConfirmation({
       title: "¿Eliminar este ingreso?",
       message: `Estás a punto de eliminar "${item.descripcion}". Esta acción descontará este ingreso de tus balances.`,
-      impact: `Se deducirá ${formatoMoneda(item.monto)} de tu Saldo Disponible.`,
+      impact: impactoTexto,
       confirmText: "Sí, eliminar ingreso",
       danger: true,
       onConfirm: async () => {
