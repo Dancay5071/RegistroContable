@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -54,13 +54,8 @@ export default function ConsultarGasto() {
   const [editEstadoPago, setEditEstadoPago] = useState("pagado");
   const [editLoading, setEditLoading] = useState(false);
 
-  useEffect(() => {
-    if (gastos !== null) {
-      consultarGasto();
-    }
-  }, [movementCounter]);
-
-  const consultarGasto = async () => {
+  const consultarGasto = useCallback(async () => {
+    if (!user && !isDemo) return;
     setLoading(true);
 
     try {
@@ -77,7 +72,11 @@ export default function ConsultarGasto() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isDemo, mes, anio, user, showToast]);
+
+  useEffect(() => {
+    consultarGasto();
+  }, [consultarGasto, movementCounter]);
 
   const handleOpenEdit = (item) => {
     if (!item) return;

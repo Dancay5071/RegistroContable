@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { usePrivacy } from "../context/PrivacyContext";
@@ -21,7 +21,8 @@ export default function Resumen() {
   const [resumenData, setResumenData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const consultarResumenAnual = async () => {
+  const consultarResumenAnual = useCallback(async () => {
+    if (!user && !isDemo) return;
     setLoading(true);
 
     try {
@@ -38,7 +39,11 @@ export default function Resumen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isDemo, anio, user, showToast]);
+
+  useEffect(() => {
+    consultarResumenAnual();
+  }, [consultarResumenAnual]);
 
   return (
     <div className="fade-in d-flex flex-column align-items-center flex-grow-1 p-2 p-sm-3">

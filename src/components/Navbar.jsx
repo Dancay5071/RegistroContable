@@ -8,6 +8,7 @@ import { useVencimientos } from "../context/VencimientosContext";
 import { usePowerBiExport } from "../context/PowerBiExportContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useToast } from "../context/ToastContext";
 import { useDolar } from "../hooks/useDolar";
 import { logActivity } from "../services/auditService";
 import { getUserEmail } from "../services/dbService";
@@ -23,6 +24,7 @@ export default function Navbar() {
   const { vencidos, porVencer, openVencimientosModal } = useVencimientos();
   const { openPowerBiExport } = usePowerBiExport();
   const { subscription, openSubscriptionModal } = useSubscription();
+  const { showToast } = useToast();
   const { 
     monedaPrincipal, 
     monedaInfo, 
@@ -73,7 +75,7 @@ export default function Navbar() {
       navigate("/");
     } catch (error) {
       console.error("Error al cerrar sesión:", error);
-      alert("Hubo un problema al cerrar sesión.");
+      showToast("Hubo un problema al cerrar sesión.", "error");
     }
   };
 

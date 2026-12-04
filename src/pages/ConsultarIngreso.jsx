@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -47,13 +47,8 @@ export default function ConsultarIngreso() {
   const [editMonto, setEditMonto] = useState("");
   const [editLoading, setEditLoading] = useState(false);
 
-  useEffect(() => {
-    if (ingresos !== null) {
-      consultarIngreso();
-    }
-  }, [movementCounter]);
-
-  const consultarIngreso = async () => {
+  const consultarIngreso = useCallback(async () => {
+    if (!user && !isDemo) return;
     setLoading(true);
 
     try {
@@ -70,7 +65,11 @@ export default function ConsultarIngreso() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isDemo, mes, anio, user, showToast]);
+
+  useEffect(() => {
+    consultarIngreso();
+  }, [consultarIngreso, movementCounter]);
 
   const handleOpenEdit = (item) => {
     if (!item) return;

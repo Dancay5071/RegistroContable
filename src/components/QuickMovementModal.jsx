@@ -23,6 +23,7 @@ import {
 } from "../services/demoData";
 import { logActivity } from "../services/auditService";
 import MonthYearSelect from "./MonthYearSelect";
+import CategoryChipSelector from "./CategoryChipSelector";
 
 export default function QuickMovementModal() {
   const { user, isDemo } = useAuth();
@@ -366,24 +367,13 @@ export default function QuickMovementModal() {
                     <label className="form-label small fw-bold text-muted mb-1 d-block">
                       Categoría
                     </label>
-                    <div className="d-flex flex-wrap gap-1 mb-2">
-                      {CATEGORIAS_GASTO.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          className={`btn btn-sm px-2 py-1 rounded-pill d-flex align-items-center gap-1 small ${categoriaGasto === cat.id ? 'fw-bold border-2' : 'opacity-75'}`}
-                          style={{
-                            backgroundColor: categoriaGasto === cat.id ? cat.bg : "#f1ede4",
-                            color: cat.color,
-                            borderColor: cat.border,
-                            fontSize: "0.8rem"
-                          }}
-                          onClick={() => setCategoriaGasto(cat.id)}
-                        >
-                          <i className={`bi ${cat.icon}`}></i>
-                          <span>{cat.nombre.split(" ")[0]}</span>
-                        </button>
-                      ))}
+                    <div className="mb-2">
+                      <CategoryChipSelector
+                        categories={CATEGORIAS_GASTO}
+                        selectedId={categoriaGasto}
+                        onSelect={setCategoriaGasto}
+                        disabled={loading}
+                      />
                     </div>
                   </div>
 
@@ -500,24 +490,13 @@ export default function QuickMovementModal() {
                     <label className="form-label small fw-bold text-muted mb-1 d-block">
                       Origen del ingreso
                     </label>
-                    <div className="d-flex flex-wrap gap-1 mb-2">
-                      {CATEGORIAS_INGRESO.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          className={`btn btn-sm px-2 py-1 rounded-pill d-flex align-items-center gap-1 small ${categoriaIngreso === cat.id ? 'fw-bold border-2' : 'opacity-75'}`}
-                          style={{
-                            backgroundColor: categoriaIngreso === cat.id ? cat.bg : "#f1ede4",
-                            color: cat.color,
-                            borderColor: cat.border,
-                            fontSize: "0.8rem"
-                          }}
-                          onClick={() => setCategoriaIngreso(cat.id)}
-                        >
-                          <i className={`bi ${cat.icon}`}></i>
-                          <span>{cat.nombre.split(" ")[0]}</span>
-                        </button>
-                      ))}
+                    <div className="mb-2">
+                      <CategoryChipSelector
+                        categories={CATEGORIAS_INGRESO}
+                        selectedId={categoriaIngreso}
+                        onSelect={setCategoriaIngreso}
+                        disabled={loading}
+                      />
                     </div>
                   </div>
 
@@ -711,26 +690,12 @@ export default function QuickMovementModal() {
                     <label className="form-label small fw-bold text-muted mb-1 d-block">
                       Meta / Destino del ahorro
                     </label>
-                    <div className="d-flex flex-wrap gap-1">
-                      {CATEGORIAS_AHORRO.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          className={`btn btn-sm px-2 py-1 rounded-pill d-flex align-items-center gap-1 small ${categoriaAhorro === cat.id ? 'fw-bold border-2 shadow-sm' : 'opacity-80'}`}
-                          style={{
-                            backgroundColor: categoriaAhorro === cat.id ? cat.bg : "#f1ede4",
-                            color: cat.color,
-                            borderColor: cat.border,
-                            fontSize: "0.82rem"
-                          }}
-                          onClick={() => setCategoriaAhorro(cat.id)}
-                          disabled={loading}
-                        >
-                          <i className={`bi ${cat.icon}`}></i>
-                          <span>{cat.nombre.split(" ")[0]}</span>
-                        </button>
-                      ))}
-                    </div>
+                    <CategoryChipSelector
+                      categories={CATEGORIAS_AHORRO}
+                      selectedId={categoriaAhorro}
+                      onSelect={setCategoriaAhorro}
+                      disabled={loading}
+                    />
                   </div>
 
                   <div className="mb-3">

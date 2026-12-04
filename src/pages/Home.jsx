@@ -7,6 +7,7 @@ import { useQuickMovement } from "../context/QuickMovementContext";
 import { useVencimientos } from "../context/VencimientosContext";
 import { usePowerBiExport } from "../context/PowerBiExportContext";
 import { useSubscription } from "../context/SubscriptionContext";
+import { useSecurity } from "../context/SecurityContext";
 import { getFechaHoy, formatoMoneda, MESES } from "../utils/formatters";
 import { resetDemoData, getDemoUltimasTransacciones, getDemoGastos, getDemoResumenAnual } from "../services/demoData";
 import { getUltimasTransaccionesUser, getGastosUser, getResumenAnualUser } from "../services/dbService";
@@ -25,6 +26,7 @@ export default function Home() {
   const { vencimientos, vencidos, porVencer, totalPendiente, totalVencido, openVencimientosModal } = useVencimientos();
   const { openPowerBiExport } = usePowerBiExport();
   const { subscription, openSubscriptionModal } = useSubscription();
+  const { requestConfirmation } = useSecurity();
   const { showToast } = useToast();
   const [fecha, setFecha] = useState(getFechaHoy(window.innerWidth < 768));
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
@@ -97,15 +99,22 @@ export default function Home() {
   }, [user, isDemo, movementCounter, mesActual, anioActual]);
 
   const handleResetDemo = () => {
-    if (window.confirm("¿Deseas reiniciar los datos del Modo Demo a los valores por defecto?")) {
-      resetDemoData();
-      showToast("Datos del modo demo restablecidos.", "info");
-      if (isDemo) {
-        setUltimasTransacciones(getDemoUltimasTransacciones(5));
-        setGastosMes(getDemoGastos(mesActual, anioActual));
-        setResumenAnual(getDemoResumenAnual(anioActual));
+    requestConfirmation({
+      title: "¿Reiniciar Modo Demo?",
+      message: "Se restablecerán todos los saldos, gastos, ingresos y ahorros de demostración a sus valores iniciales.",
+      impact: "Los datos locales guardados en el navegador durante la prueba se reemplazarán por el escenario inicial.",
+      confirmText: "Sí, reiniciar demo",
+      danger: true,
+      onConfirm: () => {
+        resetDemoData();
+        showToast("Datos del modo demo restablecidos.", "info");
+        if (isDemo) {
+          setUltimasTransacciones(getDemoUltimasTransacciones(5));
+          setGastosMes(getDemoGastos(mesActual, anioActual));
+          setResumenAnual(getDemoResumenAnual(anioActual));
+        }
       }
-    }
+    });
   };
 
   return (

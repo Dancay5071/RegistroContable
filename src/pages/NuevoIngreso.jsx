@@ -12,6 +12,7 @@ import { logActivity } from "../services/auditService";
 import { MESES, MONEDAS, formatoMoneda, roundCurrency, sanitizeTextInput } from "../utils/formatters";
 import { CATEGORIAS_INGRESO } from "../utils/categories";
 import MonthYearSelect from "../components/MonthYearSelect";
+import CategoryChipSelector from "../components/CategoryChipSelector";
 import Loader from "../components/Loader";
 import SponsorBanner from "../components/SponsorBanner";
 
@@ -149,25 +150,12 @@ export default function NuevoIngreso() {
             <label className="form-label text-muted small fw-semibold d-block mb-1">
               Origen del Ingreso
             </label>
-            <div className="d-flex flex-wrap gap-1">
-              {CATEGORIAS_INGRESO.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`btn btn-sm px-2 py-1 rounded-pill d-flex align-items-center gap-1 small ${categoria === cat.id ? 'fw-bold border-2 shadow-sm' : 'opacity-80'}`}
-                  style={{
-                    backgroundColor: categoria === cat.id ? cat.bg : "var(--bg-card-alt)",
-                    color: categoria === cat.id ? cat.color : "var(--text-main)",
-                    borderColor: categoria === cat.id ? cat.border : "var(--border-subtle)",
-                    fontSize: "0.82rem"
-                  }}
-                  onClick={() => setCategoria(cat.id)}
-                >
-                  <i className={`bi ${cat.icon}`}></i>
-                  <span>{cat.nombre.split(" ")[0]}</span>
-                </button>
-              ))}
-            </div>
+            <CategoryChipSelector
+              categories={CATEGORIAS_INGRESO}
+              selectedId={categoria}
+              onSelect={setCategoria}
+              disabled={loading}
+            />
           </div>
 
           <div className="mb-3">
