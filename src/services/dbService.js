@@ -10,6 +10,8 @@ import {
   onSnapshot, 
   query, 
   where, 
+  orderBy,
+  limit,
   runTransaction,
   writeBatch,
   serverTimestamp 
@@ -973,19 +975,31 @@ export async function getUltimasTransaccionesUser(userId, limitCount = 5) {
   if (!userId) return [];
   try {
     const transaccionesRef = collection(db, "users", userId, "transacciones");
-    const snap = await getDocs(transaccionesRef);
+    const q = query(transaccionesRef, orderBy("createdAt", "desc"), limit(limitCount));
+    const snap = await getDocs(q);
     const items = [];
     snap.forEach((d) => {
       items.push({ id: d.id, ...d.data() });
     });
 
-    items.sort((a, b) => {
-      const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
-      const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+    if (items.length > 0) {
+      return items;
+    }
+
+    // Fallback acotado para registros antiguos sin campo createdAt
+    const fallbackSnap = await getDocs(query(transaccionesRef, limit(50)));
+    const fallbackItems = [];
+    fallbackSnap.forEach((d) => {
+      fallbackItems.push({ id: d.id, ...d.data() });
+    });
+
+    fallbackItems.sort((a, b) => {
+      const timeA = a.fecha ? new Date(a.fecha).getTime() : (a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt ? new Date(a.createdAt).getTime() : 0));
+      const timeB = b.fecha ? new Date(b.fecha).getTime() : (b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt ? new Date(b.createdAt).getTime() : 0));
       return timeB - timeA;
     });
 
-    return items.slice(0, limitCount);
+    return fallbackItems.slice(0, limitCount);
   } catch (error) {
     console.error("Error al obtener últimas transacciones:", error);
     return [];

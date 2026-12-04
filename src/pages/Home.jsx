@@ -53,6 +53,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
 
     const cargarDashboard = async () => {
       setLoadingRecientes(true);
@@ -62,28 +63,37 @@ export default function Home() {
           const recientes = getDemoUltimasTransacciones(5);
           const gastos = getDemoGastos(mesActual, anioActual);
           const anual = getDemoResumenAnual(anioActual);
-          setUltimasTransacciones(recientes);
-          setGastosMes(gastos);
-          setResumenAnual(anual);
+          if (!cancelled) {
+            setUltimasTransacciones(recientes);
+            setGastosMes(gastos);
+            setResumenAnual(anual);
+          }
         } else {
           const [recientes, gastos, anual] = await Promise.all([
             getUltimasTransaccionesUser(user.uid, 5),
             getGastosUser(user.uid, mesActual, anioActual),
             getResumenAnualUser(user.uid, anioActual)
           ]);
-          setUltimasTransacciones(recientes);
-          setGastosMes(gastos);
-          setResumenAnual(anual);
+          if (!cancelled) {
+            setUltimasTransacciones(recientes);
+            setGastosMes(gastos);
+            setResumenAnual(anual);
+          }
         }
       } catch (err) {
         console.error("Error al cargar datos del dashboard:", err);
       } finally {
-        setLoadingRecientes(false);
-        setLoadingAnalytics(false);
+        if (!cancelled) {
+          setLoadingRecientes(false);
+          setLoadingAnalytics(false);
+        }
       }
     };
 
     cargarDashboard();
+    return () => {
+      cancelled = true;
+    };
   }, [user, isDemo, movementCounter, mesActual, anioActual]);
 
   const handleResetDemo = () => {

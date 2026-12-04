@@ -87,6 +87,11 @@ import {
   deleteDemoIngreso
 } from "../src/services/demoData.js";
 import {
+  createFullBackup,
+  parseAndValidateBackup,
+  restoreFullBackup
+} from "../src/services/backupService.js";
+import {
   isValidPaymentUrl,
   sanitizeWhatsappNumber,
   buildWhatsappProofUrl,
@@ -379,6 +384,26 @@ try {
   await approvePaymentRequestAdmin(createdReq, "admin_demo", true);
   const reqsAfter = await listPaymentRequestsAdmin(true);
   assert(reqsAfter.find((r) => r.id === createdReq.id)?.status === "approved", "approvePaymentRequestAdmin: marca solicitud como aprobada");
+
+  const plainBackup = await createFullBackup(null, true);
+  const plainParsed = await parseAndValidateBackup(plainBackup.jsonContent);
+  assert(plainParsed.valid === true && plainParsed.stats.total > 20, "backupService: genera y valida respaldo plano con SHA-256");
+
+  const tamperedObj = JSON.parse(plainBackup.jsonContent);
+  tamperedObj.balances.montoActual = 999999999;
+  const tamperedValidation = await parseAndValidateBackup(JSON.stringify(tamperedObj));
+  assert(tamperedValidation.valid === false, "backupService: detecta manipulación mediante checksum SHA-256");
+
+  const encryptedBackup = await createFullBackup(null, true, { password: "ClaveSegura2026" });
+  const lockedCheck = await parseAndValidateBackup(encryptedBackup.jsonContent);
+  assert(lockedCheck.valid === false && lockedCheck.isEncrypted === true, "backupService: exige contraseña para respaldo cifrado AES-256");
+
+  const unlockedCheck = await parseAndValidateBackup(encryptedBackup.jsonContent, "ClaveSegura2026");
+  assert(unlockedCheck.valid === true && unlockedCheck.stats.total === plainParsed.stats.total, "backupService: descifra y valida respaldo AES-256 correctamente");
+
+  await restoreFullBackup(null, true, unlockedCheck.data);
+  const restoredBalances = getDemoBalances();
+  assert(restoredBalances.montoActual === roundCurrency(unlockedCheck.data.balances.montoActual), "backupService: restaura balances íntegros en modo demo");
 
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed}`);

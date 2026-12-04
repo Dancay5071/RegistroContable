@@ -12,11 +12,11 @@ function bufferToBase64(buffer) {
   for (let i = 0; i < bytes.byteLength; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
-  return window.btoa(binary);
+  return globalThis.btoa(binary);
 }
 
 function base64ToBuffer(base64) {
-  const binary = window.atob(base64);
+  const binary = globalThis.atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
@@ -26,7 +26,7 @@ function base64ToBuffer(base64) {
 
 async function deriveKey(password, salt) {
   const enc = new TextEncoder();
-  const keyMaterial = await window.crypto.subtle.importKey(
+  const keyMaterial = await globalThis.crypto.subtle.importKey(
     "raw",
     enc.encode(password),
     KEY_DERIVATION,
@@ -34,7 +34,7 @@ async function deriveKey(password, salt) {
     ["deriveKey"]
   );
 
-  return window.crypto.subtle.deriveKey(
+  return globalThis.crypto.subtle.deriveKey(
     {
       name: KEY_DERIVATION,
       salt,
@@ -54,11 +54,11 @@ export async function encryptBackupPayload(plainText, password) {
   }
 
   const enc = new TextEncoder();
-  const salt = window.crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
-  const iv = window.crypto.getRandomValues(new Uint8Array(IV_LENGTH));
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_LENGTH));
 
   const key = await deriveKey(password, salt);
-  const encryptedBuffer = await window.crypto.subtle.encrypt(
+  const encryptedBuffer = await globalThis.crypto.subtle.encrypt(
     { name: ALGORITHM, iv },
     key,
     enc.encode(plainText)
@@ -94,7 +94,7 @@ export async function decryptBackupPayload(encryptedObj, password) {
   const key = await deriveKey(password, salt);
 
   try {
-    const decryptedBuffer = await window.crypto.subtle.decrypt(
+    const decryptedBuffer = await globalThis.crypto.subtle.decrypt(
       { name: ALGORITHM, iv },
       key,
       ciphertextBuffer
