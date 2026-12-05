@@ -692,13 +692,13 @@ export default function Calendario() {
                 )}
               </div>
 
-              <div className="pt-3 border-top mt-3 d-flex align-items-center justify-content-between">
+              <div className="pt-3 border-top mt-3 d-flex align-items-center justify-content-between gap-2">
                 <span className="text-muted small" style={{ fontSize: "0.75rem" }}>
                   <i className="bi bi-info-circle me-1"></i> Selecciona otro día en el calendario para ver su detalle.
                 </span>
                 <button
                   type="button"
-                  className="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
+                  className="btn btn-sm btn-success rounded-pill px-3 fw-semibold flex-shrink-0 text-nowrap"
                   onClick={() => openQuickModal("gasto")}
                 >
                   <i className="bi bi-plus-lg me-1"></i> Añadir

@@ -223,8 +223,11 @@ export default function PowerBiExportModal() {
         <div className="d-flex border-bottom px-3 px-md-4 pt-2 gap-1 overflow-x-auto flex-shrink-0" style={{ backgroundColor: "var(--bg-card)", minHeight: "48px" }}>
           <button
             type="button"
-            className={`btn btn-sm border-0 border-bottom border-3 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'datasets' ? 'border-warning active' : 'border-transparent text-muted'}`}
-            style={{ color: activeTab === 'datasets' ? 'var(--text-main)' : 'var(--text-muted)' }}
+            className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'datasets' ? 'active' : 'text-muted'}`}
+            style={{
+              borderBottom: activeTab === 'datasets' ? '3px solid var(--accent-warning)' : '3px solid transparent',
+              color: activeTab === 'datasets' ? 'var(--text-main)' : 'var(--text-muted)'
+            }}
             onClick={() => setActiveTab('datasets')}
           >
             <i className="bi bi-download text-warning"></i>
@@ -233,8 +236,11 @@ export default function PowerBiExportModal() {
 
           <button
             type="button"
-            className={`btn btn-sm border-0 border-bottom border-3 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'dax' ? 'border-warning active' : 'border-transparent text-muted'}`}
-            style={{ color: activeTab === 'dax' ? 'var(--text-main)' : 'var(--text-muted)' }}
+            className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'dax' ? 'active' : 'text-muted'}`}
+            style={{
+              borderBottom: activeTab === 'dax' ? '3px solid var(--accent-warning)' : '3px solid transparent',
+              color: activeTab === 'dax' ? 'var(--text-main)' : 'var(--text-muted)'
+            }}
             onClick={() => setActiveTab('dax')}
           >
             <i className="bi bi-code-square text-primary"></i>
@@ -243,8 +249,11 @@ export default function PowerBiExportModal() {
 
           <button
             type="button"
-            className={`btn btn-sm border-0 border-bottom border-3 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'm' ? 'border-warning active' : 'border-transparent text-muted'}`}
-            style={{ color: activeTab === 'm' ? 'var(--text-main)' : 'var(--text-muted)' }}
+            className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'm' ? 'active' : 'text-muted'}`}
+            style={{
+              borderBottom: activeTab === 'm' ? '3px solid var(--accent-warning)' : '3px solid transparent',
+              color: activeTab === 'm' ? 'var(--text-main)' : 'var(--text-muted)'
+            }}
             onClick={() => setActiveTab('m')}
           >
             <i className="bi bi-lightning-charge text-warning"></i>
@@ -253,8 +262,11 @@ export default function PowerBiExportModal() {
 
           <button
             type="button"
-            className={`btn btn-sm border-0 border-bottom border-3 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'guia' ? 'border-warning active' : 'border-transparent text-muted'}`}
-            style={{ color: activeTab === 'guia' ? 'var(--text-main)' : 'var(--text-muted)' }}
+            className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'guia' ? 'active' : 'text-muted'}`}
+            style={{
+              borderBottom: activeTab === 'guia' ? '3px solid var(--accent-warning)' : '3px solid transparent',
+              color: activeTab === 'guia' ? 'var(--text-main)' : 'var(--text-muted)'
+            }}
             onClick={() => setActiveTab('guia')}
           >
             <i className="bi bi-info-circle text-info"></i>
@@ -296,19 +308,18 @@ export default function PowerBiExportModal() {
 
               <div className="row g-3">
                 <div className="col-12 col-md-6">
-                  <div className="h-100 p-3 p-md-4 rounded-4 border shadow-sm d-flex flex-column justify-content-between position-relative" style={{ backgroundColor: "var(--bg-card)" }}>
-                    <div className="position-absolute top-0 end-0 m-3">
-                      <span className="badge rounded-pill bg-success bg-opacity-10 text-success border border-success-subtle fw-semibold px-2 py-1">
-                        Más utilizado
-                      </span>
-                    </div>
-
+                  <div className="h-100 p-3 p-md-4 rounded-4 border shadow-sm d-flex flex-column justify-content-between" style={{ backgroundColor: "var(--bg-card)" }}>
                     <div>
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <div className="rounded-3 d-flex align-items-center justify-content-center text-primary bg-primary bg-opacity-10" style={{ width: "36px", height: "36px" }}>
-                          <i className="bi bi-table fs-5"></i>
+                      <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div className="d-flex align-items-center gap-2 min-width-0">
+                          <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 text-primary bg-primary bg-opacity-10" style={{ width: "36px", height: "36px" }}>
+                            <i className="bi bi-table fs-5"></i>
+                          </div>
+                          <h6 className="fw-bold text-dark mb-0">Dataset plano unificado</h6>
                         </div>
-                        <h6 className="fw-bold text-dark mb-0">Dataset plano unificado</h6>
+                        <span className="badge rounded-pill bg-success bg-opacity-10 text-success border border-success-subtle fw-semibold px-2 py-1 flex-shrink-0">
+                          Más utilizado
+                        </span>
                       </div>
 
                       <p className="text-muted small mb-3">
@@ -336,19 +347,18 @@ export default function PowerBiExportModal() {
                 </div>
 
                 <div className="col-12 col-md-6">
-                  <div className="h-100 p-3 p-md-4 rounded-4 border shadow-sm d-flex flex-column justify-content-between position-relative" style={{ backgroundColor: "var(--bg-card)" }}>
-                    <div className="position-absolute top-0 end-0 m-3">
-                      <span className="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning-subtle fw-semibold px-2 py-1">
-                        Arquitectura BI
-                      </span>
-                    </div>
-
+                  <div className="h-100 p-3 p-md-4 rounded-4 border shadow-sm d-flex flex-column justify-content-between" style={{ backgroundColor: "var(--bg-card)" }}>
                     <div>
-                      <div className="d-flex align-items-center gap-2 mb-2">
-                        <div className="rounded-3 d-flex align-items-center justify-content-center text-warning bg-warning bg-opacity-10" style={{ width: "36px", height: "36px" }}>
-                          <i className="bi bi-diagram-3-fill fs-5"></i>
+                      <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div className="d-flex align-items-center gap-2 min-width-0">
+                          <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 text-warning bg-warning bg-opacity-10" style={{ width: "36px", height: "36px" }}>
+                            <i className="bi bi-diagram-3-fill fs-5"></i>
+                          </div>
+                          <h6 className="fw-bold text-dark mb-0">Modelo dimensional estrella</h6>
                         </div>
-                        <h6 className="fw-bold text-dark mb-0">Modelo dimensional estrella</h6>
+                        <span className="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning-subtle fw-semibold px-2 py-1 flex-shrink-0">
+                          Arquitectura BI
+                        </span>
                       </div>
 
                       <p className="text-muted small mb-3">
