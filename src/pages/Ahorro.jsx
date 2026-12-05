@@ -26,6 +26,7 @@ import { exportAhorrosToCSV } from "../utils/exportUtils";
 import { useDolar } from "../hooks/useDolar";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export default function Ahorro() {
   const { user, isDemo } = useAuth();
@@ -53,6 +54,18 @@ export default function Ahorro() {
   const [editMoneda, setEditMoneda] = useState("ARS");
   const [editCategoria, setEditCategoria] = useState("Emergencia");
   const [editLoading, setEditLoading] = useState(false);
+  const editModalRef = useFocusTrap(Boolean(editModalOpen && editingItem));
+
+  useEffect(() => {
+    if (!editModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !editLoading) {
+        handleCloseEdit();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editModalOpen, editLoading]);
 
   useEffect(() => {
     cargarDatosAhorro();
@@ -280,10 +293,10 @@ export default function Ahorro() {
         
         <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between w-100 mb-3 gap-2">
           <div>
-            <h2 className="h4 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-              <i className="bi bi-piggy-bank text-warning"></i>
+            <h1 className="h4 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+              <i className="bi bi-piggy-bank text-warning" aria-hidden="true"></i>
               Gestión Integral de Ahorros
-            </h2>
+            </h1>
             <span className="text-muted small">Administra tus metas financieras y fondos en diferentes monedas.</span>
           </div>
 
@@ -493,9 +506,9 @@ export default function Ahorro() {
 
         <div className="principal p-3 p-sm-4 rounded-4 shadow-sm border w-100 mb-4">
           <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 border-bottom pb-2">
-            <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-              <i className="bi bi-tags text-warning"></i> Metas y Categorías Activas
-            </h5>
+            <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+              <i className="bi bi-tags text-warning" aria-hidden="true"></i> Metas y Categorías Activas
+            </h2>
             <div className="d-flex align-items-center gap-2">
               <button
                 className="btn btn-sm btn-accent-pro rounded-pill px-3 fw-semibold"
@@ -514,9 +527,9 @@ export default function Ahorro() {
               >
                 <i className="bi bi-piggy-bank fs-2"></i>
               </div>
-              <h6 className="fw-bold text-dark mb-1">
+              <h3 className="h6 fw-bold text-dark mb-1">
                 Sin metas con saldo en {monedaFiltro === "TODAS" ? "ahorros" : monedaFiltro}
-              </h6>
+              </h3>
               <p className="text-muted small mb-3" style={{ maxWidth: "420px", margin: "0 auto" }}>
                 {monedaFiltro === "TODAS"
                   ? "Aún no tienes fondos asignados a ninguna categoría de ahorro."
@@ -584,9 +597,9 @@ export default function Ahorro() {
 
         {!loading && tablaAhorros && (
           <div className="principal w-100 p-3 p-sm-4 rounded-4 shadow-sm border mb-4">
-            <h5 className="h6 text-muted text-uppercase fw-bold mb-3 tracking-wider d-flex align-items-center gap-2">
-              <i className="bi bi-calendar3 text-primary"></i> Evolución Mensual de Ahorros — {anio}
-            </h5>
+            <h2 className="h6 text-muted text-uppercase fw-bold mb-3 tracking-wider d-flex align-items-center gap-2">
+              <i className="bi bi-calendar3 text-primary" aria-hidden="true"></i> Evolución Mensual de Ahorros — {anio}
+            </h2>
 
             <div className="d-md-none">
               {tablaAhorros.filter((item) => item.monto !== 0).length === 0 ? (
@@ -638,9 +651,9 @@ export default function Ahorro() {
 
         <div className="principal p-3 p-sm-4 rounded-4 shadow-sm border w-100">
           <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3 border-bottom pb-2">
-            <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-              <i className="bi bi-clock-history text-secondary"></i> Historial Reciente de Ahorro
-            </h5>
+            <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+              <i className="bi bi-clock-history text-secondary" aria-hidden="true"></i> Historial Reciente de Ahorro
+            </h2>
             <div className="d-flex align-items-center gap-2 align-self-end align-self-sm-auto">
               <span className="badge px-3 py-1 rounded-pill small badge-warning-pastel">
                 {historialFiltrado.length} registros
@@ -740,21 +753,26 @@ export default function Ahorro() {
 
       {editModalOpen && editingItem && (
         <div 
+          ref={editModalRef}
           className="modal fade show d-block" 
           tabIndex="-1" 
           role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-ahorro-modal-title"
           style={{ backgroundColor: "rgba(0, 0, 0, 0.65)", zIndex: 1065 }}
+          onClick={(e) => { if (e.target === e.currentTarget && !editLoading) handleCloseEdit(); }}
         >
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content shadow-lg border-0 rounded-4">
               <div className="modal-header border-bottom pb-2">
-                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2 fs-6">
-                  <i className="bi bi-pencil-square text-warning"></i>
+                <h5 id="edit-ahorro-modal-title" className="modal-title fw-bold text-dark d-flex align-items-center gap-2 fs-6">
+                  <i className="bi bi-pencil-square text-warning" aria-hidden="true"></i>
                   Editar Movimiento de Ahorro
                 </h5>
                 <button 
                   type="button" 
                   className="btn-close" 
+                  aria-label="Cerrar modal de edición"
                   onClick={handleCloseEdit}
                   disabled={editLoading}
                 ></button>
@@ -784,6 +802,7 @@ export default function Ahorro() {
                           type="button"
                           className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold ${editMoneda === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
                           style={{ fontSize: "0.82rem" }}
+                          aria-pressed={editMoneda === m.id}
                           onClick={() => setEditMoneda(m.id)}
                           disabled={editLoading}
                         >
@@ -811,9 +830,10 @@ export default function Ahorro() {
                             fontSize: "0.8rem"
                           }}
                           onClick={() => setEditCategoria(cat.id)}
+                          aria-pressed={editCategoria === cat.id}
                           disabled={editLoading}
                         >
-                          <i className={`bi ${cat.icon}`}></i>
+                          <i className={`bi ${cat.icon}`} aria-hidden="true"></i>
                           <span>{cat.nombre.split(" ")[0]}</span>
                         </button>
                       ))}
@@ -821,10 +841,11 @@ export default function Ahorro() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted mb-1">
+                    <label htmlFor="editAhorroDescripcion" className="form-label small fw-bold text-muted mb-1">
                       Descripción
                     </label>
                     <input 
+                      id="editAhorroDescripcion"
                       type="text" 
                       className="form-control" 
                       value={editDescripcion}
@@ -835,7 +856,7 @@ export default function Ahorro() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted mb-1">
+                    <label htmlFor="editAhorroMonto" className="form-label small fw-bold text-muted mb-1">
                       Monto
                     </label>
                     <div className="input-group">
@@ -843,6 +864,7 @@ export default function Ahorro() {
                         {MONEDAS.find((m) => m.id === editMoneda)?.simbolo || "$"}
                       </span>
                       <input 
+                        id="editAhorroMonto"
                         type="number" 
                         step="0.01" 
                         min="0.01"

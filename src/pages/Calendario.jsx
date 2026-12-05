@@ -281,10 +281,10 @@ export default function Calendario() {
 
         <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between w-100 mb-3 gap-2">
           <div>
-            <h2 className="h4 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
-              <i className="bi bi-calendar3 text-primary"></i>
+            <h1 className="h4 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+              <i className="bi bi-calendar3 text-primary" aria-hidden="true"></i>
               Calendario Financiero
-            </h2>
+            </h1>
             <span className="text-muted small">
               Visualiza tus vencimientos, ingresos y gastos programados día a día.
             </span>
@@ -576,9 +576,9 @@ export default function Calendario() {
             <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
               <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                 <div>
-                  <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider">
+                  <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider">
                     Detalle del Día
-                  </h5>
+                  </h2>
                   <span className="fw-bold text-dark small">
                     {formatoFechaLarga(fechaSeleccionadaStr)}
                   </span>
@@ -597,7 +597,7 @@ export default function Calendario() {
                     >
                       <i className="bi bi-calendar2-check fs-3"></i>
                     </div>
-                    <h6 className="fw-bold text-dark mb-1">Sin movimientos este día</h6>
+                    <h3 className="h6 fw-bold text-dark mb-1">Sin movimientos este día</h3>
                     <p className="text-muted small mb-3">
                       No hay cobros, salidas ni vencimientos programados para esta fecha.
                     </p>

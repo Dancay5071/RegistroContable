@@ -119,10 +119,10 @@ export default function NuevoGasto() {
     <div className="fade-in d-flex flex-column align-items-center justify-content-center flex-grow-1 p-3">
       <div className="tarjeta-gasto p-4 rounded-4 shadow-lg border">
         <div className="d-flex align-items-center justify-content-between tituloCard">
-          <span className="d-flex align-items-center gap-2 text-danger">
-            <i className="bi bi-arrow-down-circle-fill"></i>
+          <h1 className="d-flex align-items-center gap-2 text-danger mb-0" style={{ fontSize: "inherit", fontWeight: "inherit" }}>
+            <i className="bi bi-arrow-down-circle-fill" aria-hidden="true"></i>
             Nuevo Gasto
-          </span>
+          </h1>
           <span className="badge bg-danger bg-opacity-25 text-danger small">Salida</span>
         </div>
 
@@ -142,10 +142,11 @@ export default function NuevoGasto() {
           </div>
 
           <div className="mb-3">
-            <label className="form-label text-muted small fw-semibold">Descripción del Gasto</label>
+            <label htmlFor="nuevoGastoDesc" className="form-label text-muted small fw-semibold">Descripción del Gasto</label>
             <div className="input-group">
-              <span className="input-group-text"><i className="bi bi-tag text-muted"></i></span>
+              <span className="input-group-text" aria-hidden="true"><i className="bi bi-tag text-muted"></i></span>
               <input 
+                id="nuevoGastoDesc"
                 type="text" 
                 className="form-control" 
                 placeholder={`Ej. Compra en ${categoria}`}
@@ -158,7 +159,7 @@ export default function NuevoGasto() {
 
           <div className="mb-4">
             <div className="d-flex justify-content-between align-items-center mb-1">
-              <label className="form-label text-muted small fw-semibold mb-0">Monto</label>
+              <label htmlFor="nuevoGastoMonto" className="form-label text-muted small fw-semibold mb-0">Monto</label>
               <div className="d-flex gap-1">
                 {["ARS", "CLP", "COP"].includes(moneda) ? (
                   <>
@@ -193,6 +194,7 @@ export default function NuevoGasto() {
                 ))}
               </select>
               <input 
+                id="nuevoGastoMonto"
                 type="number" 
                 step="0.01" 
                 min="0.01"
@@ -238,10 +240,11 @@ export default function NuevoGasto() {
             {tieneVencimiento && (
               <div className="mt-3 pt-3 border-top">
                 <div className="mb-2">
-                  <label className="form-label text-muted small fw-semibold mb-1">
+                  <label htmlFor="nuevoGastoVencimiento" className="form-label text-muted small fw-semibold mb-1">
                     Fecha Límite / Vencimiento
                   </label>
                   <input 
+                    id="nuevoGastoVencimiento"
                     type="date" 
                     className="form-control form-control-sm"
                     value={fechaVencimiento}
@@ -252,17 +255,18 @@ export default function NuevoGasto() {
                 </div>
 
                 <div>
-                  <label className="form-label text-muted small fw-semibold mb-1 d-block">
+                  <span className="form-label text-muted small fw-semibold mb-1 d-block">
                     Estado Inicial del Gasto
-                  </label>
-                  <div className="btn-group w-100" role="group">
+                  </span>
+                  <div className="btn-group w-100" role="group" aria-label="Estado inicial del gasto">
                     <button
                       type="button"
                       className={`btn btn-sm ${estadoPago === 'pendiente' ? 'btn-warning text-dark fw-bold shadow-sm' : 'btn-outline-secondary'}`}
+                      aria-pressed={estadoPago === 'pendiente'}
                       onClick={() => setEstadoPago('pendiente')}
                       disabled={loading}
                     >
-                      <i className="bi bi-clock-history me-1"></i> Pendiente de Pago
+                      <i className="bi bi-clock-history me-1" aria-hidden="true"></i> Pendiente de Pago
                     </button>
                     <button
                       type="button"

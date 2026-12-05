@@ -220,9 +220,18 @@ export default function PowerBiExportModal() {
           </div>
         </div>
 
-        <div className="d-flex border-bottom px-3 px-md-4 pt-2 gap-1 overflow-x-auto flex-shrink-0" style={{ backgroundColor: "var(--bg-card)", minHeight: "48px" }}>
+        <div
+          className="d-flex border-bottom px-3 px-md-4 pt-2 gap-1 overflow-x-auto flex-shrink-0"
+          role="tablist"
+          aria-label="Secciones de exportación Power BI"
+          style={{ backgroundColor: "var(--bg-card)", minHeight: "48px" }}
+        >
           <button
+            id="powerbi-tab-datasets"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'datasets'}
+            aria-controls="powerbi-panel-content"
             className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'datasets' ? 'active' : 'text-muted'}`}
             style={{
               borderBottom: activeTab === 'datasets' ? '3px solid var(--accent-warning)' : '3px solid transparent',
@@ -230,12 +239,16 @@ export default function PowerBiExportModal() {
             }}
             onClick={() => setActiveTab('datasets')}
           >
-            <i className="bi bi-download text-warning"></i>
+            <i className="bi bi-download text-warning" aria-hidden="true"></i>
             <span>Descarga de Datasets</span>
           </button>
 
           <button
+            id="powerbi-tab-dax"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'dax'}
+            aria-controls="powerbi-panel-content"
             className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'dax' ? 'active' : 'text-muted'}`}
             style={{
               borderBottom: activeTab === 'dax' ? '3px solid var(--accent-warning)' : '3px solid transparent',
@@ -243,12 +256,16 @@ export default function PowerBiExportModal() {
             }}
             onClick={() => setActiveTab('dax')}
           >
-            <i className="bi bi-code-square text-primary"></i>
+            <i className="bi bi-code-square text-primary" aria-hidden="true"></i>
             <span>Medidas DAX ({DAX_MEASURES.length})</span>
           </button>
 
           <button
+            id="powerbi-tab-m"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'm'}
+            aria-controls="powerbi-panel-content"
             className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'm' ? 'active' : 'text-muted'}`}
             style={{
               borderBottom: activeTab === 'm' ? '3px solid var(--accent-warning)' : '3px solid transparent',
@@ -256,12 +273,16 @@ export default function PowerBiExportModal() {
             }}
             onClick={() => setActiveTab('m')}
           >
-            <i className="bi bi-lightning-charge text-warning"></i>
+            <i className="bi bi-lightning-charge text-warning" aria-hidden="true"></i>
             <span>Power Query M</span>
           </button>
 
           <button
+            id="powerbi-tab-guia"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'guia'}
+            aria-controls="powerbi-panel-content"
             className={`btn btn-sm border-0 rounded-0 px-3 py-2 fw-semibold d-flex align-items-center gap-1 text-nowrap flex-shrink-0 ${activeTab === 'guia' ? 'active' : 'text-muted'}`}
             style={{
               borderBottom: activeTab === 'guia' ? '3px solid var(--accent-warning)' : '3px solid transparent',
@@ -269,12 +290,18 @@ export default function PowerBiExportModal() {
             }}
             onClick={() => setActiveTab('guia')}
           >
-            <i className="bi bi-info-circle text-info"></i>
+            <i className="bi bi-info-circle text-info" aria-hidden="true"></i>
             <span>Guía rápida (3 Pasos)</span>
           </button>
         </div>
 
-        <div className="p-3 p-md-4 overflow-auto flex-grow-1" style={{ backgroundColor: "var(--bg-main)" }}>
+        <div
+          id="powerbi-panel-content"
+          role="tabpanel"
+          aria-labelledby={`powerbi-tab-${activeTab}`}
+          className="p-3 p-md-4 overflow-auto flex-grow-1"
+          style={{ backgroundColor: "var(--bg-main)" }}
+        >
           {activeTab === "datasets" && (
             <div className="d-flex flex-column gap-3">
               <div className="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-2" style={{ backgroundColor: "var(--bg-card)" }}>

@@ -136,10 +136,10 @@ export default function NuevoIngreso() {
     <div className="fade-in d-flex flex-column align-items-center justify-content-center flex-grow-1 p-3">
       <div className="tarjeta-ingreso p-4 rounded-4 shadow-lg border">
         <div className="d-flex align-items-center justify-content-between tituloCard">
-          <span className="d-flex align-items-center gap-2 text-success">
-            <i className="bi bi-arrow-up-circle-fill"></i>
+          <h1 className="d-flex align-items-center gap-2 text-success mb-0" style={{ fontSize: "inherit", fontWeight: "inherit" }}>
+            <i className="bi bi-arrow-up-circle-fill" aria-hidden="true"></i>
             Nuevo Ingreso
-          </span>
+          </h1>
           <span className="badge bg-success bg-opacity-25 text-success small">Entrada</span>
         </div>
 
@@ -159,10 +159,11 @@ export default function NuevoIngreso() {
           </div>
 
           <div className="mb-3">
-            <label className="form-label text-muted small fw-semibold">Descripción del Ingreso</label>
+            <label htmlFor="nuevoIngresoDesc" className="form-label text-muted small fw-semibold">Descripción del Ingreso</label>
             <div className="input-group">
-              <span className="input-group-text"><i className="bi bi-briefcase text-muted"></i></span>
+              <span className="input-group-text" aria-hidden="true"><i className="bi bi-briefcase text-muted"></i></span>
               <input 
+                id="nuevoIngresoDesc"
                 type="text" 
                 className="form-control" 
                 placeholder={`Ej. Cobro por ${categoria}`}
@@ -175,7 +176,7 @@ export default function NuevoIngreso() {
 
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-1">
-              <label className="form-label text-muted small fw-semibold mb-0">Monto Bruto</label>
+              <label htmlFor="nuevoIngresoMonto" className="form-label text-muted small fw-semibold mb-0">Monto Bruto</label>
               <div className="d-flex gap-1">
                 {["ARS", "CLP", "COP"].includes(moneda) ? (
                   <>
@@ -208,6 +209,7 @@ export default function NuevoIngreso() {
                 ))}
               </select>
               <input 
+                id="nuevoIngresoMonto"
                 type="number" 
                 step="0.01" 
                 min="0.01"
@@ -236,13 +238,14 @@ export default function NuevoIngreso() {
 
           <div className="mb-3">
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <label className="form-label text-muted small fw-semibold mb-0">
+              <label htmlFor={modoAhorro === "porcentaje" ? "porcentaje" : "montoAhorroFijoInput"} className="form-label text-muted small fw-semibold mb-0">
                 Apartar para Ahorro
               </label>
-              <div className="btn-group btn-group-sm" role="group">
+              <div className="btn-group btn-group-sm" role="group" aria-label="Modo de apartado para ahorro">
                 <button
                   type="button"
                   className={`btn btn-sm ${modoAhorro === "porcentaje" ? "btn-success" : "btn-outline-secondary"}`}
+                  aria-pressed={modoAhorro === "porcentaje"}
                   onClick={() => setModoAhorro("porcentaje")}
                   style={{ fontSize: "0.75rem", padding: "0.2rem 0.6rem" }}
                 >
@@ -251,6 +254,7 @@ export default function NuevoIngreso() {
                 <button
                   type="button"
                   className={`btn btn-sm ${modoAhorro === "monto" ? "btn-success" : "btn-outline-secondary"}`}
+                  aria-pressed={modoAhorro === "monto"}
                   onClick={() => setModoAhorro("monto")}
                   style={{ fontSize: "0.75rem", padding: "0.2rem 0.6rem" }}
                 >
@@ -285,8 +289,9 @@ export default function NuevoIngreso() {
             ) : (
               <div>
                 <div className="input-group">
-                  <span className="input-group-text">$</span>
+                  <span className="input-group-text" aria-hidden="true">$</span>
                   <input 
+                    id="montoAhorroFijoInput"
                     type="number" 
                     step="0.01" 
                     min="0"

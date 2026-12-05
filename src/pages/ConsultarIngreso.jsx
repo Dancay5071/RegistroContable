@@ -23,6 +23,7 @@ import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
 import SponsorBanner from "../components/SponsorBanner";
 import { exportIngresosToCSV, printFinancialReport } from "../utils/exportUtils";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export default function ConsultarIngreso() {
   const { user, isDemo } = useAuth();
@@ -46,6 +47,18 @@ export default function ConsultarIngreso() {
   const [editCategoria, setEditCategoria] = useState("Sueldo");
   const [editMonto, setEditMonto] = useState("");
   const [editLoading, setEditLoading] = useState(false);
+  const editModalRef = useFocusTrap(editModalOpen);
+
+  useEffect(() => {
+    if (!editModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !editLoading) {
+        setEditModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editModalOpen, editLoading]);
 
   const consultarIngreso = useCallback(async () => {
     if (!user && !isDemo) return;
@@ -294,11 +307,12 @@ export default function ConsultarIngreso() {
               <div className="row g-2 mb-3">
                 <div className="col-12 col-md-7">
                   <div className="input-group input-group-sm">
-                    <span className="input-group-text"><i className="bi bi-search"></i></span>
+                    <span className="input-group-text"><i className="bi bi-search" aria-hidden="true"></i></span>
                     <input 
                       type="text" 
                       className="form-control" 
                       placeholder="Buscar por descripción u origen..."
+                      aria-label="Buscar ingresos por descripción u origen"
                       value={filtroTexto}
                       onChange={(e) => setFiltroTexto(e.target.value)}
                     />
@@ -306,9 +320,10 @@ export default function ConsultarIngreso() {
                       <button 
                         type="button" 
                         className="btn btn-outline-secondary"
+                        aria-label="Limpiar búsqueda de ingresos"
                         onClick={() => setFiltroTexto("")}
                       >
-                        <i className="bi bi-x"></i>
+                        <i className="bi bi-x" aria-hidden="true"></i>
                       </button>
                     )}
                   </div>
@@ -316,6 +331,7 @@ export default function ConsultarIngreso() {
                 <div className="col-12 col-md-5">
                   <select 
                     className="form-select form-select-sm"
+                    aria-label="Filtrar ingresos por origen"
                     value={filtroCategoria}
                     onChange={(e) => setFiltroCategoria(e.target.value)}
                   >
@@ -488,10 +504,14 @@ export default function ConsultarIngreso() {
 
       {editModalOpen && (
         <div 
+          ref={editModalRef}
           className="modal fade show d-block" 
           tabIndex="-1" 
           role="dialog" 
+          aria-modal="true"
+          aria-labelledby="edit-ingreso-modal-title"
           style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
+          onClick={(e) => { if (e.target === e.currentTarget && !editLoading) setEditModalOpen(false); }}
         >
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content rounded-4 border-0 shadow-lg">
@@ -508,8 +528,9 @@ export default function ConsultarIngreso() {
               <form onSubmit={handleSaveEdit}>
                 <div className="modal-body">
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Origen / Categoría</label>
+                    <label htmlFor="editIngresoCategoria" className="form-label text-muted small fw-semibold">Origen / Categoría</label>
                     <select 
+                      id="editIngresoCategoria"
                       className="form-select form-select-sm"
                       value={editCategoria}
                       onChange={(e) => setEditCategoria(e.target.value)}
@@ -521,8 +542,9 @@ export default function ConsultarIngreso() {
                     </select>
                   </div>
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Descripción</label>
+                    <label htmlFor="editIngresoDescripcion" className="form-label text-muted small fw-semibold">Descripción</label>
                     <input 
+                      id="editIngresoDescripcion"
                       type="text" 
                       className="form-control" 
                       value={editDescripcion}
@@ -532,8 +554,9 @@ export default function ConsultarIngreso() {
                     />
                   </div>
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Monto ($)</label>
+                    <label htmlFor="editIngresoMonto" className="form-label text-muted small fw-semibold">Monto ($)</label>
                     <input 
+                      id="editIngresoMonto"
                       type="number" 
                       step="0.01" 
                       min="0.01"
@@ -545,7 +568,7 @@ export default function ConsultarIngreso() {
                     />
                     {Number(editMonto) > 0 && (
                       <div className="amount-preview-badge">
-                        <i className="bi bi-tag text-success"></i>
+                        <i className="bi bi-tag text-success" aria-hidden="true"></i>
                         Vista previa: {formatoMoneda(Number(editMonto))}
                       </div>
                     )}

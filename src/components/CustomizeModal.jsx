@@ -135,6 +135,8 @@ export default function CustomizeModal() {
                           borderColor: isActive ? t.primario : "var(--border-subtle)",
                           boxShadow: isActive ? `0 0 0 2px ${t.primario}` : undefined
                         }}
+                        aria-pressed={isActive}
+                        aria-label={`Tema ${t.nombre}`}
                         onClick={() => setTheme(t.id)}
                       >
                         <div className="d-flex align-items-center justify-content-between w-100 mb-2">
@@ -185,9 +187,10 @@ export default function CustomizeModal() {
                             ? "btn-outline-primary border-2 fw-bold shadow-sm" 
                             : "btn-outline-secondary opacity-75"
                         }`}
+                        aria-pressed={isActive}
                         onClick={() => setBgType(b.id)}
                       >
-                        <i className={`bi ${b.icon} fs-4 mb-1`}></i>
+                        <i className={`bi ${b.icon} fs-4 mb-1`} aria-hidden="true"></i>
                         <span className="small">{b.nombre}</span>
                       </button>
                     </div>
@@ -229,8 +232,9 @@ export default function CustomizeModal() {
                           className="btn btn-outline-danger btn-sm"
                           onClick={handleRemoveCustomBg}
                           title="Quitar foto y usar gradiente"
+                          aria-label="Quitar foto personalizada y usar gradiente"
                         >
-                          <i className="bi bi-trash"></i>
+                          <i className="bi bi-trash" aria-hidden="true"></i>
                         </button>
                       )}
                     </div>

@@ -226,25 +226,28 @@ export default function LoginModal() {
               )}
 
               {error && (
-                <div className="alert alert-danger py-2 small" role="alert">
+                <div id="login-error-alert" className="alert alert-danger py-2 small" role="alert" aria-live="assertive">
                   {error}
                 </div>
               )}
 
               {successMessage && (
-                <div className="alert alert-success py-2 small" role="alert">
+                <div className="alert alert-success py-2 small" role="status" aria-live="polite">
                   {successMessage}
                 </div>
               )}
 
               <div className="mb-3">
-                <label className="form-label small fw-semibold">Correo electrónico</label>
+                <label htmlFor="loginEmailInput" className="form-label small fw-semibold">Correo electrónico</label>
                 <input 
+                  id="loginEmailInput"
                   type="email" 
                   className="form-control" 
                   placeholder="ejemplo@correo.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error-alert" : undefined}
                   required
                   disabled={loading}
                 />
@@ -253,7 +256,7 @@ export default function LoginModal() {
               {mode !== "forgot" && (
                 <div className="mb-3">
                   <div className="d-flex justify-content-between align-items-center">
-                    <label className="form-label small fw-semibold">Contraseña</label>
+                    <label htmlFor="loginPasswordInput" className="form-label small fw-semibold">Contraseña</label>
                     {mode === "login" && (
                       <button 
                         type="button" 
@@ -266,11 +269,14 @@ export default function LoginModal() {
                   </div>
                   <div className="input-group">
                     <input 
+                      id="loginPasswordInput"
                       type={showPassword ? "text" : "password"} 
                       className="form-control" 
                       placeholder="Contraseña"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? "login-error-alert" : undefined}
                       required
                       disabled={loading || lockoutSeconds > 0}
                     />
@@ -278,10 +284,11 @@ export default function LoginModal() {
                       type="button"
                       className="btn btn-outline-secondary"
                       onClick={() => setShowPassword(!showPassword)}
-                      title={showPassword ? "Ocultar" : "Mostrar"}
-                      tabIndex="-1"
+                      title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      aria-pressed={showPassword}
                     >
-                      <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+                      <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                     </button>
                   </div>
 
@@ -297,6 +304,10 @@ export default function LoginModal() {
                         <div 
                           className={`progress-bar ${getPasswordStrength(password).color}`} 
                           role="progressbar" 
+                          aria-label="Seguridad de contraseña"
+                          aria-valuenow={getPasswordStrength(password).score}
+                          aria-valuemin="0"
+                          aria-valuemax="100"
                           style={{ width: `${getPasswordStrength(password).score}%` }}
                         ></div>
                       </div>
@@ -307,13 +318,15 @@ export default function LoginModal() {
 
               {mode === "register" && (
                 <div className="mb-3">
-                  <label className="form-label small fw-semibold">Confirmar contraseña</label>
+                  <label htmlFor="loginConfirmPasswordInput" className="form-label small fw-semibold">Confirmar contraseña</label>
                   <input 
+                    id="loginConfirmPasswordInput"
                     type={showPassword ? "text" : "password"} 
                     className="form-control" 
                     placeholder="Repite tu contraseña"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
+                    aria-invalid={Boolean(error)}
                     required
                     disabled={loading || lockoutSeconds > 0}
                   />

@@ -7,12 +7,13 @@ export default function MonthYearSelect({ mes, setMes, anio, setAnio, labelMes =
 
   return (
     <div className="input-group mb-3">
-      {labelMes && <label className="input-group-text">{labelMes}</label>}
+      {labelMes && <label htmlFor="mesSelect" className="input-group-text">{labelMes}</label>}
       <select 
         className="form-select" 
         value={mes} 
         onChange={(e) => setMes(e.target.value)}
         id="mesSelect"
+        aria-label="Seleccionar mes"
       >
         {MESES.map((m) => (
           <option key={m} value={m}>
@@ -26,6 +27,7 @@ export default function MonthYearSelect({ mes, setMes, anio, setAnio, labelMes =
           value={anio} 
           onChange={(e) => setAnio(Number(e.target.value))}
           id="anioSelect"
+          aria-label="Seleccionar año"
           style={{ minWidth: "105px" }}
         >
           {yearOptions.map((y) => (

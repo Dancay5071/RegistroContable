@@ -25,6 +25,7 @@ import MonthYearSelect from "../components/MonthYearSelect";
 import Loader from "../components/Loader";
 import SponsorBanner from "../components/SponsorBanner";
 import { exportGastosToCSV, printFinancialReport } from "../utils/exportUtils";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export default function ConsultarGasto() {
   const { user, isDemo } = useAuth();
@@ -53,6 +54,18 @@ export default function ConsultarGasto() {
   const [editFechaVencimiento, setEditFechaVencimiento] = useState("");
   const [editEstadoPago, setEditEstadoPago] = useState("pagado");
   const [editLoading, setEditLoading] = useState(false);
+  const editModalRef = useFocusTrap(editModalOpen);
+
+  useEffect(() => {
+    if (!editModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && !editLoading) {
+        setEditModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editModalOpen, editLoading]);
 
   const consultarGasto = useCallback(async () => {
     if (!user && !isDemo) return;
@@ -345,11 +358,12 @@ export default function ConsultarGasto() {
               <div className="row g-2 mb-3">
                 <div className="col-12 col-md-7">
                   <div className="input-group input-group-sm">
-                    <span className="input-group-text"><i className="bi bi-search"></i></span>
+                    <span className="input-group-text"><i className="bi bi-search" aria-hidden="true"></i></span>
                     <input 
                       type="text" 
                       className="form-control" 
                       placeholder="Buscar por descripción o comercio..."
+                      aria-label="Buscar gastos por descripción o comercio"
                       value={filtroTexto}
                       onChange={(e) => setFiltroTexto(e.target.value)}
                     />
@@ -357,9 +371,10 @@ export default function ConsultarGasto() {
                       <button 
                         type="button" 
                         className="btn btn-outline-secondary"
+                        aria-label="Limpiar búsqueda de gastos"
                         onClick={() => setFiltroTexto("")}
                       >
-                        <i className="bi bi-x"></i>
+                        <i className="bi bi-x" aria-hidden="true"></i>
                       </button>
                     )}
                   </div>
@@ -367,6 +382,7 @@ export default function ConsultarGasto() {
                 <div className="col-12 col-md-5">
                   <select 
                     className="form-select form-select-sm"
+                    aria-label="Filtrar gastos por categoría"
                     value={filtroCategoria}
                     onChange={(e) => setFiltroCategoria(e.target.value)}
                   >
@@ -629,10 +645,14 @@ export default function ConsultarGasto() {
 
       {editModalOpen && (
         <div 
+          ref={editModalRef}
           className="modal fade show d-block" 
           tabIndex="-1" 
           role="dialog" 
+          aria-modal="true"
+          aria-labelledby="edit-gasto-modal-title"
           style={{ backgroundColor: "rgba(0, 0, 0, 0.5)" }}
+          onClick={(e) => { if (e.target === e.currentTarget && !editLoading) setEditModalOpen(false); }}
         >
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content rounded-4 border-0 shadow-lg">
@@ -649,8 +669,9 @@ export default function ConsultarGasto() {
               <form onSubmit={handleSaveEdit}>
                 <div className="modal-body">
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Categoría</label>
+                    <label htmlFor="editGastoCategoria" className="form-label text-muted small fw-semibold">Categoría</label>
                     <select 
+                      id="editGastoCategoria"
                       className="form-select form-select-sm"
                       value={editCategoria}
                       onChange={(e) => setEditCategoria(e.target.value)}
@@ -662,8 +683,9 @@ export default function ConsultarGasto() {
                     </select>
                   </div>
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Descripción</label>
+                    <label htmlFor="editGastoDescripcion" className="form-label text-muted small fw-semibold">Descripción</label>
                     <input 
+                      id="editGastoDescripcion"
                       type="text" 
                       className="form-control" 
                       value={editDescripcion}
@@ -673,8 +695,9 @@ export default function ConsultarGasto() {
                     />
                   </div>
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Monto ($)</label>
+                    <label htmlFor="editGastoMonto" className="form-label text-muted small fw-semibold">Monto ($)</label>
                     <input 
+                      id="editGastoMonto"
                       type="number" 
                       step="0.01" 
                       min="0.01"
@@ -686,15 +709,16 @@ export default function ConsultarGasto() {
                     />
                     {Number(editMonto) > 0 && (
                       <div className="amount-preview-badge">
-                        <i className="bi bi-tag text-danger"></i>
+                        <i className="bi bi-tag text-danger" aria-hidden="true"></i>
                         Vista previa: {formatoMoneda(Number(editMonto))}
                       </div>
                     )}
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold">Fecha de Vencimiento (opcional)</label>
+                    <label htmlFor="editGastoVencimiento" className="form-label text-muted small fw-semibold">Fecha de Vencimiento (opcional)</label>
                     <input 
+                      id="editGastoVencimiento"
                       type="date" 
                       className="form-control form-control-sm"
                       value={editFechaVencimiento}
@@ -704,23 +728,25 @@ export default function ConsultarGasto() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label text-muted small fw-semibold d-block">Estado del Pago</label>
-                    <div className="btn-group w-100" role="group">
+                    <span className="form-label text-muted small fw-semibold d-block">Estado del Pago</span>
+                    <div className="btn-group w-100" role="group" aria-label="Estado del Pago">
                       <button
                         type="button"
                         className={`btn btn-sm ${editEstadoPago === 'pagado' ? 'btn-success text-white fw-bold shadow-sm' : 'btn-outline-secondary'}`}
+                        aria-pressed={editEstadoPago === 'pagado'}
                         onClick={() => setEditEstadoPago('pagado')}
                         disabled={editLoading}
                       >
-                        <i className="bi bi-check2-circle me-1"></i> Pagado
+                        <i className="bi bi-check2-circle me-1" aria-hidden="true"></i> Pagado
                       </button>
                       <button
                         type="button"
                         className={`btn btn-sm ${editEstadoPago === 'pendiente' ? 'btn-warning text-dark fw-bold shadow-sm' : 'btn-outline-secondary'}`}
+                        aria-pressed={editEstadoPago === 'pendiente'}
                         onClick={() => setEditEstadoPago('pendiente')}
                         disabled={editLoading}
                       >
-                        <i className="bi bi-clock-history me-1"></i> Pendiente
+                        <i className="bi bi-clock-history me-1" aria-hidden="true"></i> Pendiente
                       </button>
                     </div>
                   </div>

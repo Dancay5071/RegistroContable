@@ -147,9 +147,11 @@ export default function ExpenseCategoryChart({ gastos = [], mes = "", anio = "" 
     );
   }
 
+  const summaryLabel = `Gráfico circular de gastos de ${mes} ${anio}: total ${formatoMoneda(total)} distribuido en ${sortedEntries.length} categorías.`;
+
   return (
     <div className="position-relative w-100" style={{ height: "260px" }}>
-      <canvas ref={canvasRef} />
+      <canvas ref={canvasRef} role="img" aria-label={summaryLabel} />
     </div>
   );
 }

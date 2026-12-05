@@ -124,7 +124,7 @@ export default function Home() {
           <div className="d-flex justify-content-center mb-3">
             <FinTrackLogo size={56} showText={true} textClass="h2" />
           </div>
-          <h2 className="h4 fw-bold mb-3">Control financiero simple y eficiente</h2>
+          <h1 className="h4 fw-bold mb-3">Control financiero simple y eficiente</h1>
           <p className="text-muted mb-4 small">
             Gestiona tus ingresos, gastos diarios y metas de ahorro con balances en tiempo real y estadísticas mensuales organizadas.
           </p>
@@ -355,9 +355,9 @@ export default function Home() {
                 </div>
                 <div className="min-width-0">
                   <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <h6 className="fw-bold mb-0 text-dark small">
+                    <h2 className="h6 fw-bold mb-0 text-dark small">
                       {vencidos.length > 0 ? "Pagos vencidos" : "Próximos vencimientos"}
-                    </h6>
+                    </h2>
                     <span className={`badge rounded-pill ${vencidos.length > 0 ? 'bg-danger text-white' : 'bg-warning text-dark'}`} style={{ fontSize: "0.7rem" }}>
                       {vencimientos.length} {vencimientos.length === 1 ? 'pendiente' : 'pendientes'}
                     </span>
@@ -390,36 +390,45 @@ export default function Home() {
           {!isDesktop && (
             <div className="mobile-chart-tabs d-flex p-1 rounded-pill border mb-2" role="tablist" aria-label="Selector de gráfico">
               <button
+                id="mobile-tab-gastos"
                 type="button"
                 role="tab"
                 aria-selected={mobileChartTab === "gastos"}
+                aria-controls="home-chart-panel-gastos"
                 className={`btn btn-sm flex-fill rounded-pill fw-semibold ${mobileChartTab === "gastos" ? "mobile-chart-tab-active" : "text-muted"}`}
                 onClick={() => setMobileChartTab("gastos")}
               >
-                <i className="bi bi-pie-chart text-danger me-1"></i> Gastos ({mesActual})
+                <i className="bi bi-pie-chart text-danger me-1" aria-hidden="true"></i> Gastos ({mesActual})
               </button>
               <button
+                id="mobile-tab-evolucion"
                 type="button"
                 role="tab"
                 aria-selected={mobileChartTab === "evolucion"}
+                aria-controls="home-chart-panel-evolucion"
                 className={`btn btn-sm flex-fill rounded-pill fw-semibold ${mobileChartTab === "evolucion" ? "mobile-chart-tab-active" : "text-muted"}`}
                 onClick={() => setMobileChartTab("evolucion")}
               >
-                <i className="bi bi-bar-chart-line text-success me-1"></i> Evolución {anioActual}
+                <i className="bi bi-bar-chart-line text-success me-1" aria-hidden="true"></i> Evolución {anioActual}
               </button>
             </div>
           )}
 
           <div className="row g-3 mb-3 mb-md-4">
             {(isDesktop || mobileChartTab === "gastos") && (
-              <div className="col-12 col-lg-5">
+              <div
+                id="home-chart-panel-gastos"
+                role={!isDesktop ? "tabpanel" : undefined}
+                aria-labelledby={!isDesktop ? "mobile-tab-gastos" : undefined}
+                className="col-12 col-lg-5"
+              >
                 <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
                   <div className="d-flex align-items-center justify-content-between mb-2 mb-md-3 border-bottom pb-2">
-                    <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-                      <i className="bi bi-pie-chart text-danger"></i> Gastos de {mesActual}
-                    </h5>
+                    <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+                      <i className="bi bi-pie-chart text-danger" aria-hidden="true"></i> Gastos de {mesActual}
+                    </h2>
                     <Link to="/gastos/consultar" className="small text-decoration-none fw-semibold text-primary">
-                      Detalle <i className="bi bi-arrow-right"></i>
+                      Detalle <i className="bi bi-arrow-right" aria-hidden="true"></i>
                     </Link>
                   </div>
 
@@ -429,7 +438,7 @@ export default function Home() {
                   >
                     {loadingAnalytics ? (
                       <div className="text-center text-muted small py-4">
-                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                         Cargando gráfico...
                       </div>
                     ) : (
@@ -441,14 +450,19 @@ export default function Home() {
             )}
 
             {(isDesktop || mobileChartTab === "evolucion") && (
-              <div className="col-12 col-lg-7">
+              <div
+                id="home-chart-panel-evolucion"
+                role={!isDesktop ? "tabpanel" : undefined}
+                aria-labelledby={!isDesktop ? "mobile-tab-evolucion" : undefined}
+                className="col-12 col-lg-7"
+              >
                 <div className="principal p-3 p-md-4 rounded-4 shadow-sm border h-100 d-flex flex-column">
                   <div className="d-flex align-items-center justify-content-between mb-2 mb-md-3 border-bottom pb-2">
-                    <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
-                      <i className="bi bi-bar-chart-line text-success"></i> Evolución Mensual — {anioActual}
-                    </h5>
+                    <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2">
+                      <i className="bi bi-bar-chart-line text-success" aria-hidden="true"></i> Evolución Mensual — {anioActual}
+                    </h2>
                     <Link to="/resumen" className="small text-decoration-none fw-semibold text-primary">
-                      Matriz Anual <i className="bi bi-arrow-right"></i>
+                      Matriz Anual <i className="bi bi-arrow-right" aria-hidden="true"></i>
                     </Link>
                   </div>
 
@@ -458,7 +472,7 @@ export default function Home() {
                   >
                     {loadingAnalytics ? (
                       <div className="text-center text-muted small py-4">
-                        <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                         Cargando comparativa...
                       </div>
                     ) : (
@@ -479,9 +493,9 @@ export default function Home() {
 
           <div className="principal p-3 p-md-4 rounded-4 shadow-sm border mb-3 mb-md-4">
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 mb-md-3 border-bottom pb-2">
-              <h5 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2 text-nowrap">
-                <i className="bi bi-clock-history text-primary"></i> Últimos Movimientos
-              </h5>
+              <h2 className="h6 text-muted text-uppercase fw-bold mb-0 tracking-wider d-flex align-items-center gap-2 text-nowrap">
+                <i className="bi bi-clock-history text-primary" aria-hidden="true"></i> Últimos Movimientos
+              </h2>
               <button 
                 type="button" 
                 className="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold shadow-sm text-nowrap flex-shrink-0"

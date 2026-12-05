@@ -432,11 +432,12 @@ export default function SecurityAuditModal() {
 
                     {enableEncryption && (
                       <div className="mt-3 pt-3 border-top">
-                        <label className="form-label small text-muted mb-1 fw-semibold">
+                        <label htmlFor="auditBackupPassword" className="form-label small text-muted mb-1 fw-semibold">
                           Ingresa una contraseña para cifrar este archivo:
                         </label>
                         <div className="input-group input-group-sm" style={{ maxWidth: "360px" }}>
                           <input
+                            id="auditBackupPassword"
                             type={showBackupPassword ? "text" : "password"}
                             className="form-control rounded-start-3"
                             placeholder="Mínimo 4 caracteres"
@@ -446,9 +447,11 @@ export default function SecurityAuditModal() {
                           <button
                             type="button"
                             className="btn btn-outline-secondary"
+                            aria-label={showBackupPassword ? "Ocultar contraseña de cifrado" : "Mostrar contraseña de cifrado"}
+                            aria-pressed={showBackupPassword}
                             onClick={() => setShowBackupPassword(!showBackupPassword)}
                           >
-                            <i className={`bi ${showBackupPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+                            <i className={`bi ${showBackupPassword ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                           </button>
                         </div>
                         <span className="text-muted small mt-1 d-block" style={{ fontSize: "0.74rem" }}>
@@ -486,7 +489,11 @@ export default function SecurityAuditModal() {
                   </div>
 
                   <div className="mb-3">
+                    <label htmlFor="auditRestoreFile" className="visually-hidden-accessible">
+                      Seleccionar archivo de respaldo JSON
+                    </label>
                     <input
+                      id="auditRestoreFile"
                       ref={fileInputRef}
                       type="file"
                       accept=".json"
@@ -498,7 +505,7 @@ export default function SecurityAuditModal() {
                   {validationResult && validationResult.isEncrypted && !validationResult.valid && (
                     <div className="p-3 rounded-3 mb-3 border bg-warning-subtle border-warning">
                       <div className="d-flex align-items-center gap-2 mb-2 text-dark fw-bold small">
-                        <i className="bi bi-lock-fill text-warning fs-5"></i>
+                        <i className="bi bi-lock-fill text-warning fs-5" aria-hidden="true"></i>
                         <span>Archivo protegido con cifrado AES-256</span>
                       </div>
                       <p className="small text-muted mb-2">
@@ -507,9 +514,11 @@ export default function SecurityAuditModal() {
                       <form onSubmit={handleUnlockEncryptedBackup} className="d-flex flex-wrap gap-2">
                         <div className="input-group input-group-sm" style={{ maxWidth: "300px" }}>
                           <input
+                            id="auditDecryptPassword"
                             type={showDecryptPassword ? "text" : "password"}
                             className="form-control rounded-start-3"
                             placeholder="Contraseña del respaldo"
+                            aria-label="Contraseña del respaldo"
                             value={decryptPassword}
                             onChange={(e) => setDecryptPassword(e.target.value)}
                             autoFocus
@@ -517,9 +526,11 @@ export default function SecurityAuditModal() {
                           <button
                             type="button"
                             className="btn btn-outline-secondary"
+                            aria-label={showDecryptPassword ? "Ocultar contraseña del respaldo" : "Mostrar contraseña del respaldo"}
+                            aria-pressed={showDecryptPassword}
                             onClick={() => setShowDecryptPassword(!showDecryptPassword)}
                           >
-                            <i className={`bi ${showDecryptPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+                            <i className={`bi ${showDecryptPassword ? "bi-eye-slash" : "bi-eye"}`} aria-hidden="true"></i>
                           </button>
                         </div>
                         <button
@@ -746,11 +757,12 @@ export default function SecurityAuditModal() {
 
                   {showPinSetup && (
                     <div className="p-3 rounded-3 border shadow-sm" style={{ backgroundColor: "var(--bg-card)", borderColor: "var(--border-subtle)" }}>
-                      <label className="form-label small fw-semibold text-muted mb-1">
+                      <label htmlFor="auditPinInput" className="form-label small fw-semibold text-muted mb-1">
                         Ingresa un nuevo PIN numérico de 4 dígitos:
                       </label>
                       <form onSubmit={handleSavePin} className="d-flex gap-2" style={{ maxWidth: "320px" }}>
                         <input
+                          id="auditPinInput"
                           type="password"
                           maxLength={4}
                           className="form-control form-control-sm text-center fw-bold fs-5 tracking-widest rounded-3"
@@ -778,9 +790,11 @@ export default function SecurityAuditModal() {
                     </div>
                     <div className="form-check form-switch ps-0 mb-0">
                       <input
+                        id="tabShieldSwitch"
                         className="form-check-input ms-2"
                         type="checkbox"
                         role="switch"
+                        aria-label="Activar escudo de pestaña oculta (Tab Shield)"
                         checked={tabShieldEnabled}
                         onChange={(e) => setTabShieldEnabled(e.target.checked)}
                       />
@@ -843,8 +857,9 @@ export default function SecurityAuditModal() {
               <div className="d-flex flex-column gap-3">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 border-bottom">
                   <div className="d-flex align-items-center gap-2">
-                    <label className="small text-muted fw-semibold">Categoría:</label>
+                    <label htmlFor="auditCategoryFilter" className="small text-muted fw-semibold">Categoría:</label>
                     <select
+                      id="auditCategoryFilter"
                       className="form-select form-select-sm rounded-pill"
                       style={{ width: "auto" }}
                       value={filterCategory}

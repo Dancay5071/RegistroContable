@@ -378,10 +378,11 @@ export default function QuickMovementModal() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted mb-1">
+                    <label htmlFor="quickGastoDesc" className="form-label small fw-bold text-muted mb-1">
                       Descripción (opcional)
                     </label>
                     <input 
+                      id="quickGastoDesc"
                       type="text" 
                       className="form-control" 
                       placeholder={`Ej. Compra en ${categoriaGasto}`}
@@ -393,7 +394,7 @@ export default function QuickMovementModal() {
 
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <label className="form-label small fw-bold text-muted mb-0">
+                      <label htmlFor="quickGastoMonto" className="form-label small fw-bold text-muted mb-0">
                         Monto del gasto
                       </label>
                       <div className="d-flex gap-1">
@@ -404,8 +405,9 @@ export default function QuickMovementModal() {
                       </div>
                     </div>
                     <div className="input-group">
-                      <span className="input-group-text">$</span>
+                      <span className="input-group-text" aria-hidden="true">$</span>
                       <input 
+                        id="quickGastoMonto"
                         type="number" 
                         step="0.01" 
                         min="0.01"
@@ -445,10 +447,11 @@ export default function QuickMovementModal() {
                     {tieneVencimientoGasto && (
                       <div className="mt-2 pt-2 border-top">
                         <div className="mb-2">
-                          <label className="form-label text-muted small fw-semibold mb-1">
+                          <label htmlFor="quickGastoVencimiento" className="form-label text-muted small fw-semibold mb-1">
                             Fecha límite
                           </label>
                           <input 
+                            id="quickGastoVencimiento"
                             type="date" 
                             className="form-control form-control-sm"
                             value={fechaVencimientoGasto}
@@ -501,10 +504,11 @@ export default function QuickMovementModal() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted mb-1">
+                    <label htmlFor="quickIngresoDesc" className="form-label small fw-bold text-muted mb-1">
                       Descripción (opcional)
                     </label>
                     <input 
+                      id="quickIngresoDesc"
                       type="text" 
                       className="form-control" 
                       placeholder={`Ej. Cobro por ${categoriaIngreso}`}
@@ -516,7 +520,7 @@ export default function QuickMovementModal() {
 
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <label className="form-label small fw-bold text-muted mb-0">
+                      <label htmlFor="quickIngresoMonto" className="form-label small fw-bold text-muted mb-0">
                         Monto bruto
                       </label>
                       <div className="d-flex gap-1">
@@ -526,8 +530,9 @@ export default function QuickMovementModal() {
                       </div>
                     </div>
                     <div className="input-group">
-                      <span className="input-group-text">$</span>
+                      <span className="input-group-text" aria-hidden="true">$</span>
                       <input 
+                        id="quickIngresoMonto"
                         type="number" 
                         step="0.01" 
                         min="0.01"
@@ -699,10 +704,11 @@ export default function QuickMovementModal() {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted mb-1">
+                    <label htmlFor="quickAhorroDesc" className="form-label small fw-bold text-muted mb-1">
                       Descripción (opcional)
                     </label>
                     <input 
+                      id="quickAhorroDesc"
                       type="text" 
                       className="form-control" 
                       placeholder={`Ej. Aporte para ${categoriaAhorro}`}
@@ -714,7 +720,7 @@ export default function QuickMovementModal() {
 
                   <div className="mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <label className="form-label small fw-bold text-muted mb-0">
+                      <label htmlFor="quickAhorroMonto" className="form-label small fw-bold text-muted mb-0">
                         Monto {tipoAhorro === "agregar" ? "a ahorrar" : "a extraer"}
                       </label>
                       <div className="d-flex gap-1">
@@ -734,10 +740,11 @@ export default function QuickMovementModal() {
                       </div>
                     </div>
                     <div className="input-group">
-                      <span className="input-group-text fw-bold">
+                      <span className="input-group-text fw-bold" aria-hidden="true">
                         {MONEDAS.find((m) => m.id === monedaAhorro)?.simbolo || "$"}
                       </span>
                       <input 
+                        id="quickAhorroMonto"
                         type="number" 
                         step="0.01" 
                         min="0.01"
@@ -800,14 +807,15 @@ export default function QuickMovementModal() {
 
                         {afectaSaldo && !esMismaMoneda && (
                           <div className="mt-2 pt-2 border-top">
-                            <label className="form-label small text-muted fw-semibold mb-1" style={{ fontSize: "0.76rem" }}>
+                            <label htmlFor="quickAhorroSaldoCustom" className="form-label small text-muted fw-semibold mb-1" style={{ fontSize: "0.76rem" }}>
                               Equivalente en {monedaCuenta} a {tipoAhorro === "agregar" ? "descontar" : "sumar"} del saldo
                             </label>
                             <div className="input-group input-group-sm">
-                              <span className="input-group-text fw-bold">
+                              <span className="input-group-text fw-bold" aria-hidden="true">
                                 {MONEDAS.find((m) => m.id === monedaCuenta)?.simbolo || "$"}
                               </span>
                               <input
+                                id="quickAhorroSaldoCustom"
                                 type="number"
                                 step="0.01"
                                 min="0.01"

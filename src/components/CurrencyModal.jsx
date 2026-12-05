@@ -81,23 +81,31 @@ export default function CurrencyModal() {
           </div>
 
           <div className="px-4 pt-3 border-bottom bg-light">
-            <ul className="nav nav-pills gap-2" role="tablist">
-              <li className="nav-item">
+            <ul className="nav nav-pills gap-2" role="tablist" aria-label="Opciones de moneda">
+              <li className="nav-item" role="presentation">
                 <button
+                  id="currency-tab-principal"
                   type="button"
+                  role="tab"
+                  aria-selected={currentTab === "principal"}
+                  aria-controls="currency-panel-principal"
                   className={`btn btn-sm rounded-pill px-3 py-2 fw-semibold ${currentTab === "principal" ? "btn-primary shadow-sm" : "btn-outline-secondary"}`}
                   onClick={() => setActiveModalTab("principal")}
                 >
-                  <i className="bi bi-wallet2 me-1"></i> Moneda principal de cuenta
+                  <i className="bi bi-wallet2 me-1" aria-hidden="true"></i> Moneda principal de cuenta
                 </button>
               </li>
-              <li className="nav-item">
+              <li className="nav-item" role="presentation">
                 <button
+                  id="currency-tab-comparativa"
                   type="button"
+                  role="tab"
+                  aria-selected={currentTab === "comparativa"}
+                  aria-controls="currency-panel-comparativa"
                   className={`btn btn-sm rounded-pill px-3 py-2 fw-semibold ${currentTab === "comparativa" ? "btn-primary shadow-sm" : "btn-outline-secondary"}`}
                   onClick={() => setActiveModalTab("comparativa")}
                 >
-                  <i className="bi bi-arrow-left-right me-1"></i> Comparativa con Dólar
+                  <i className="bi bi-arrow-left-right me-1" aria-hidden="true"></i> Comparativa con Dólar
                 </button>
               </li>
             </ul>
@@ -105,7 +113,7 @@ export default function CurrencyModal() {
 
           <div className="modal-body p-4">
             {currentTab === "principal" && (
-              <div>
+              <div id="currency-panel-principal" role="tabpanel" aria-labelledby="currency-tab-principal">
                 <div className="p-3 rounded-3 mb-4 border d-flex align-items-center justify-content-between flex-wrap gap-2" style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}>
                   <div>
                     <span className="text-muted small d-block">Moneda principal seleccionada:</span>
@@ -222,7 +230,7 @@ export default function CurrencyModal() {
             )}
 
             {currentTab === "comparativa" && (
-              <div>
+              <div id="currency-panel-comparativa" role="tabpanel" aria-labelledby="currency-tab-comparativa">
                 <div className="p-3 rounded-3 mb-4 border" style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}>
                   <div className="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
                     <div>
@@ -250,6 +258,7 @@ export default function CurrencyModal() {
                     <button
                       type="button"
                       className={`btn btn-sm rounded-pill px-3 fw-semibold ${monedaComparativa === "AUTO" ? "btn-success shadow-sm" : "btn-outline-secondary"}`}
+                      aria-pressed={monedaComparativa === "AUTO"}
                       onClick={() => handleSelectComparativa("AUTO")}
                     >
                        Seguir mi moneda principal ({monedaPrincipal})
@@ -260,6 +269,7 @@ export default function CurrencyModal() {
                         type="button"
                         className={`btn btn-sm rounded-pill px-2 py-1 fw-semibold ${monedaComparativa === m.id ? "btn-success shadow-sm" : "btn-outline-secondary"}`}
                         style={{ fontSize: "0.82rem" }}
+                        aria-pressed={monedaComparativa === m.id}
                         onClick={() => handleSelectComparativa(m.id)}
                       >
                         <span className="me-1">{m.flag}</span> {m.id}
@@ -331,8 +341,9 @@ export default function CurrencyModal() {
                   <div className="row g-2 align-items-center">
                     <div className="col-12 col-sm-5">
                       <div className="input-group input-group-sm">
-                        <span className="input-group-text fw-bold">USD</span>
+                        <label htmlFor="currencyCalcUsdInput" className="input-group-text fw-bold">USD</label>
                         <input
+                          id="currencyCalcUsdInput"
                           type="number"
                           className="form-control"
                           min="0"
@@ -340,6 +351,7 @@ export default function CurrencyModal() {
                           value={calculadoraUSD}
                           onChange={(e) => setCalculadoraUSD(e.target.value)}
                           placeholder="Monto USD"
+                          aria-label={`Monto en USD a convertir a ${monedaPrincipal}`}
                         />
                       </div>
                     </div>

@@ -158,9 +158,14 @@ export default function MonthlyComparisonChart({
     };
   }, [ingresosMensuales, gastosMensuales, ahorrosMensuales, anio, theme]);
 
+  const totalIngresos = (ingresosMensuales || []).reduce((acc, v) => acc + (Number(v) || 0), 0);
+  const totalGastos = (gastosMensuales || []).reduce((acc, v) => acc + (Number(v) || 0), 0);
+  const totalAhorros = (ahorrosMensuales || []).reduce((acc, v) => acc + (Number(v) || 0), 0);
+  const chartSummary = `Gráfico de barras de evolución mensual ${anio}: ingresos totales ${formatoMoneda(totalIngresos)}, gastos totales ${formatoMoneda(totalGastos)} y ahorros ${formatoMoneda(totalAhorros)}.`;
+
   return (
     <div className="position-relative w-100" style={{ height: "260px" }}>
-      <canvas ref={canvasRef} />
+      <canvas ref={canvasRef} role="img" aria-label={chartSummary} />
     </div>
   );
 }

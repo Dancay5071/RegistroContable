@@ -28,9 +28,9 @@ export default function Footer() {
               rel="noopener noreferrer" 
               className="footer-link-pill"
               title="Perfil de GitHub"
-              aria-label="GitHub"
+              aria-label="GitHub (abre en nueva pestaña)"
             >
-              <i className="bi bi-github"></i>
+              <i className="bi bi-github" aria-hidden="true"></i>
               <span className="d-none d-sm-inline">GitHub</span>
             </a>
             <a 
@@ -39,18 +39,18 @@ export default function Footer() {
               rel="noopener noreferrer" 
               className="footer-link-pill"
               title="Perfil de LinkedIn"
-              aria-label="LinkedIn"
+              aria-label="LinkedIn (abre en nueva pestaña)"
             >
-              <i className="bi bi-linkedin"></i>
+              <i className="bi bi-linkedin" aria-hidden="true"></i>
               <span className="d-none d-sm-inline">LinkedIn</span>
             </a>
             <a 
               href="mailto:daniela.cabrera5071@gmail.com" 
               className="footer-link-pill"
               title="Enviar correo a Daniela Cabrera"
-              aria-label="Gmail"
+              aria-label="Contacto por correo electrónico"
             >
-              <i className="bi bi-envelope-at-fill"></i>
+              <i className="bi bi-envelope-at-fill" aria-hidden="true"></i>
               <span className="d-none d-sm-inline">Contacto</span>
             </a>
           </div>
