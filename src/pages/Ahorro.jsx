@@ -611,10 +611,20 @@ export default function Ahorro() {
                   {tablaAhorros
                     .filter((item) => item.monto !== 0)
                     .map((item) => (
-                      <div key={item.mes} className="col-6">
-                        <div className="p-2 px-3 rounded-3 border d-flex align-items-center justify-content-between" style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}>
-                          <span className="small fw-semibold text-muted">{item.mes.substring(0, 3)}</span>
-                          <span className={`small fw-bold tabular-nums ${isPrivate ? "privacy-masked" : ""}`} style={{ color: item.monto > 0 ? "var(--accent-warning)" : "var(--accent-danger)" }}>
+                      <div key={item.mes} className="col-6 col-sm-4">
+                        <div
+                          className="p-2 px-3 rounded-3 border d-flex flex-column justify-content-between gap-1 h-100 overflow-hidden"
+                          style={{ backgroundColor: "var(--bg-card-alt)", borderColor: "var(--border-subtle)" }}
+                        >
+                          <span className="small fw-semibold text-muted">{item.mes}</span>
+                          <span
+                            className={`fw-bold tabular-nums text-truncate ${isPrivate ? "privacy-masked" : ""}`}
+                            style={{
+                              color: item.monto > 0 ? "var(--accent-warning)" : "var(--accent-danger)",
+                              fontSize: "clamp(0.8rem, 3.4vw, 0.95rem)",
+                              lineHeight: 1.2
+                            }}
+                          >
                             {maskAmount(`$${formatoNumber(item.monto)}`)}
                           </span>
                         </div>
