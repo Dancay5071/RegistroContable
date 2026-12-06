@@ -14,6 +14,7 @@ import { logActivity } from "../services/auditService";
 import { getUserEmail } from "../services/dbService";
 import { formatoMoneda } from "../utils/formatters";
 import FinTrackLogo from "./FinTrackLogo";
+import CurrencyFlag from "./CurrencyFlag";
 
 export default function Navbar() {
   const { user, isDemo, logout } = useAuth();
@@ -137,7 +138,7 @@ export default function Navbar() {
             title={`Moneda principal de cuenta: ${monedaInfo?.nombre}. Clic para cambiar.`}
             aria-label={`Moneda principal: ${monedaInfo?.nombre}`}
           >
-            <span>{monedaInfo?.flag}</span>
+            <CurrencyFlag currencyId={monedaPrincipal} size={16} />
             <span className="small fw-bold text-dark">{monedaPrincipal}</span>
           </button>
         </div>
@@ -361,8 +362,9 @@ export default function Navbar() {
                         <i className="bi bi-cash-coin text-success"></i>
                         <span>Moneda y divisas</span>
                       </div>
-                      <span className="badge badge-theme-neutral small">
-                        {monedaInfo?.flag} {monedaPrincipal}
+                      <span className="badge badge-theme-neutral small d-inline-flex align-items-center gap-1">
+                        <CurrencyFlag currencyId={monedaPrincipal} size={14} />
+                        <span>{monedaPrincipal}</span>
                       </span>
                     </button>
                   </li>
@@ -497,7 +499,7 @@ export default function Navbar() {
                   className="mobile-drawer-tile w-100"
                   onClick={() => { closeMenu(); openCurrencyModal("principal"); }}
                 >
-                  <span>{monedaInfo?.flag}</span>
+                  <CurrencyFlag currencyId={monedaPrincipal} size={16} />
                   <span>Moneda ({monedaPrincipal})</span>
                 </button>
               </div>

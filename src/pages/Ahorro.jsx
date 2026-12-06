@@ -27,6 +27,7 @@ import { useDolar } from "../hooks/useDolar";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import CurrencyFlag from "../components/CurrencyFlag";
 
 export default function Ahorro() {
   const { user, isDemo } = useAuth();
@@ -348,7 +349,7 @@ export default function Ahorro() {
                   <button
                     key={m.id}
                     type="button"
-                    className="btn btn-sm rounded-pill px-2 py-1 fw-semibold border-0 transition-all"
+                    className="btn btn-sm rounded-pill px-2 py-1 fw-semibold border-0 transition-all d-inline-flex align-items-center gap-1"
                     style={{
                       backgroundColor: isActive ? "var(--accent-primary)" : "transparent",
                       color: isActive ? "#ffffff" : "var(--text-muted)",
@@ -356,7 +357,8 @@ export default function Ahorro() {
                     }}
                     onClick={() => setMonedaFiltro(m.id)}
                   >
-                    <span>{m.flag}</span> {m.id}
+                    <CurrencyFlag currencyId={m.id} size={14} />
+                    <span>{m.id}</span>
                   </button>
                 );
               })}
@@ -379,7 +381,7 @@ export default function Ahorro() {
                   <option value="">+ Otras</option>
                   {otrasMonedas.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.flag} {m.id}
+                      {m.id} ({m.simbolo})
                     </option>
                   ))}
                 </select>
@@ -399,8 +401,8 @@ export default function Ahorro() {
             <div className={monedaFiltro === "TODAS" ? "col-12 col-md-4" : "col-12"}>
               <div className="hero-balance-card hero-ahorro p-3 rounded-4 shadow-sm h-100">
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-warning-pastel">
-                    🇦🇷 Pesos (ARS)
+                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-warning-pastel d-inline-flex align-items-center gap-1">
+                    <CurrencyFlag currencyId="ARS" size={14} /> Pesos (ARS)
                   </span>
                   <i className="bi bi-cash-stack text-warning fs-4"></i>
                 </div>
@@ -416,8 +418,8 @@ export default function Ahorro() {
             <div className={monedaFiltro === "TODAS" ? "col-12 col-md-4" : "col-12"}>
               <div className="hero-balance-card hero-usd p-3 rounded-4 shadow-sm h-100">
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-success-pastel">
-                    🇺🇸 Dólares (USD)
+                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-success-pastel d-inline-flex align-items-center gap-1">
+                    <CurrencyFlag currencyId="USD" size={14} /> Dólares (USD)
                   </span>
                   <div className="d-flex align-items-center gap-1">
                     {blue?.venta > 0 && (
@@ -456,8 +458,8 @@ export default function Ahorro() {
             <div className={monedaFiltro === "TODAS" ? "col-12 col-md-4" : "col-12"}>
               <div className="hero-balance-card hero-eur p-3 rounded-4 shadow-sm h-100">
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-primary-pastel">
-                    🇪🇺 Euros (EUR)
+                  <span className="badge px-2 py-1 rounded-pill small fw-semibold badge-primary-pastel d-inline-flex align-items-center gap-1">
+                    <CurrencyFlag currencyId="EUR" size={14} /> Euros (EUR)
                   </span>
                   <i className="bi bi-currency-euro text-primary fs-4"></i>
                 </div>
@@ -473,8 +475,8 @@ export default function Ahorro() {
             <div className="col-12">
               <div className="hero-balance-card p-3 rounded-4 shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border-subtle)" }}>
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="badge px-2 py-1 rounded-pill small fw-semibold bg-success bg-opacity-10 text-success border border-success border-opacity-25">
-                    {getMonedaInfo(monedaFiltro).flag} {getMonedaInfo(monedaFiltro).nombre}
+                  <span className="badge px-2 py-1 rounded-pill small fw-semibold bg-success bg-opacity-10 text-success border border-success border-opacity-25 d-inline-flex align-items-center gap-1">
+                    <CurrencyFlag currencyId={monedaFiltro} size={14} /> {getMonedaInfo(monedaFiltro).nombre}
                   </span>
                   <i className="bi bi-cash-coin text-success fs-4"></i>
                 </div>
@@ -490,8 +492,8 @@ export default function Ahorro() {
             <div className="col-12 col-md-4" key={curr}>
               <div className="hero-balance-card p-3 rounded-4 shadow-sm h-100" style={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border-subtle)" }}>
                 <div className="d-flex align-items-center justify-content-between mb-1">
-                  <span className="badge px-2 py-1 rounded-pill small fw-semibold bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">
-                    {getMonedaInfo(curr).flag} {getMonedaInfo(curr).nombre}
+                  <span className="badge px-2 py-1 rounded-pill small fw-semibold bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-inline-flex align-items-center gap-1">
+                    <CurrencyFlag currencyId={curr} size={14} /> {getMonedaInfo(curr).nombre}
                   </span>
                   <i className="bi bi-cash-coin text-primary fs-4"></i>
                 </div>
@@ -578,7 +580,7 @@ export default function Ahorro() {
                               const info = getMonedaInfo(curr);
                               return (
                                 <div key={curr} className="fw-bold d-flex align-items-center gap-1">
-                                  <span className="small">{info.flag}</span>
+                                  <CurrencyFlag currencyId={curr} size={14} />
                                   <span>{maskAmount(formatoMoneda(val, curr))}</span>
                                 </div>
                               );
@@ -822,14 +824,14 @@ export default function Ahorro() {
                         <button
                           key={m.id}
                           type="button"
-                          className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold ${editMoneda === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
+                          className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold d-inline-flex align-items-center gap-1 ${editMoneda === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
                           style={{ fontSize: "0.82rem" }}
                           aria-pressed={editMoneda === m.id}
                           onClick={() => setEditMoneda(m.id)}
                           disabled={editLoading}
                         >
-                          <span className="me-1">{m.flag}</span>
-                          {m.id} ({m.simbolo})
+                          <CurrencyFlag currencyId={m.id} size={15} />
+                          <span>{m.id} ({m.simbolo})</span>
                         </button>
                       ))}
                     </div>

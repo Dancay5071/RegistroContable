@@ -204,7 +204,7 @@ export default function NuevoIngreso() {
               >
                 {MONEDAS.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.flag} {m.id}
+                    {m.id} ({m.simbolo})
                   </option>
                 ))}
               </select>

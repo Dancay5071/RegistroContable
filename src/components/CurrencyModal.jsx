@@ -4,6 +4,7 @@ import { useDolar } from "../hooks/useDolar";
 import { useToast } from "../context/ToastContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { formatoMoneda, formatoNumber } from "../utils/formatters";
+import CurrencyFlag from "./CurrencyFlag";
 
 export default function CurrencyModal() {
   const {
@@ -80,7 +81,7 @@ export default function CurrencyModal() {
             ></button>
           </div>
 
-          <div className="px-4 pt-3 border-bottom bg-light">
+          <div className="px-4 py-3 border-bottom bg-light">
             <ul className="nav nav-pills gap-2" role="tablist" aria-label="Opciones de moneda">
               <li className="nav-item" role="presentation">
                 <button
@@ -118,7 +119,7 @@ export default function CurrencyModal() {
                   <div>
                     <span className="text-muted small d-block">Moneda principal seleccionada:</span>
                     <strong className="fs-6 text-dark d-flex align-items-center gap-2">
-                      <span>{MONEDAS.find((m) => m.id === monedaPrincipal)?.flag}</span>
+                      <CurrencyFlag currencyId={monedaPrincipal} size={20} />
                       <span>{MONEDAS.find((m) => m.id === monedaPrincipal)?.nombre}</span>
                     </strong>
                   </div>
@@ -151,7 +152,7 @@ export default function CurrencyModal() {
                             style={{ cursor: "pointer", backgroundColor: isSelected ? undefined : "var(--bg-card)", borderColor: isSelected ? undefined : "var(--border-subtle)" }}
                           >
                             <div className="d-flex align-items-center gap-3">
-                              <span className="fs-3">{m.flag}</span>
+                              <CurrencyFlag currencyId={m.id} size={26} />
                               <div>
                                 <div className="fw-bold text-dark d-flex align-items-center gap-2">
                                   <span>{m.id}</span>
@@ -201,7 +202,7 @@ export default function CurrencyModal() {
                             style={{ cursor: "pointer", backgroundColor: isSelected ? undefined : "var(--bg-card)", borderColor: isSelected ? undefined : "var(--border-subtle)" }}
                           >
                             <div className="d-flex align-items-center gap-3">
-                              <span className="fs-3">{m.flag}</span>
+                              <CurrencyFlag currencyId={m.id} size={26} />
                               <div>
                                 <div className="fw-bold text-dark d-flex align-items-center gap-2">
                                   <span>{m.id}</span>
@@ -267,12 +268,13 @@ export default function CurrencyModal() {
                       <button
                         key={m.id}
                         type="button"
-                        className={`btn btn-sm rounded-pill px-2 py-1 fw-semibold ${monedaComparativa === m.id ? "btn-success shadow-sm" : "btn-outline-secondary"}`}
+                        className={`btn btn-sm rounded-pill px-2 py-1 fw-semibold d-inline-flex align-items-center gap-1 ${monedaComparativa === m.id ? "btn-success shadow-sm" : "btn-outline-secondary"}`}
                         style={{ fontSize: "0.82rem" }}
                         aria-pressed={monedaComparativa === m.id}
                         onClick={() => handleSelectComparativa(m.id)}
                       >
-                        <span className="me-1">{m.flag}</span> {m.id}
+                        <CurrencyFlag currencyId={m.id} size={16} />
+                        <span>{m.id}</span>
                       </button>
                     ))}
                   </div>
@@ -299,8 +301,10 @@ export default function CurrencyModal() {
                           return (
                             <tr key={m.id} className={isComparingThis ? "table-success bg-opacity-25 fw-semibold" : ""}>
                               <td className="text-start ps-3">
-                                <span className="fs-5 me-2">{m.flag}</span>
-                                <span>{m.pais}</span>
+                                <div className="d-inline-flex align-items-center gap-2">
+                                  <CurrencyFlag currencyId={m.id} size={20} />
+                                  <span>{m.pais}</span>
+                                </div>
                               </td>
                               <td>
                                 <span className="badge badge-theme-neutral">{m.id}</span>

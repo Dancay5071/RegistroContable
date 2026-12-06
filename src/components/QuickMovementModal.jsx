@@ -24,6 +24,7 @@ import {
 import { logActivity } from "../services/auditService";
 import MonthYearSelect from "./MonthYearSelect";
 import CategoryChipSelector from "./CategoryChipSelector";
+import CurrencyFlag from "./CurrencyFlag";
 
 export default function QuickMovementModal() {
   const { user, isDemo } = useAuth();
@@ -676,7 +677,7 @@ export default function QuickMovementModal() {
                         <button
                           key={m.id}
                           type="button"
-                          className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold ${monedaAhorro === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
+                          className={`btn btn-sm px-2 py-1 rounded-pill fw-semibold d-inline-flex align-items-center gap-1 ${monedaAhorro === m.id ? 'btn-primary shadow-sm' : 'btn-outline-secondary'}`}
                           style={{ fontSize: "0.82rem" }}
                           onClick={() => {
                             setMonedaAhorro(m.id);
@@ -684,8 +685,8 @@ export default function QuickMovementModal() {
                           }}
                           disabled={loading}
                         >
-                          <span className="me-1">{m.flag}</span>
-                          {m.id} ({m.simbolo})
+                          <CurrencyFlag currencyId={m.id} size={15} />
+                          <span>{m.id} ({m.simbolo})</span>
                         </button>
                       ))}
                     </div>
