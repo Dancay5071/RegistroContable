@@ -687,22 +687,31 @@ export default function Ahorro() {
                 return (
                   <div 
                     key={h.id || idx}
-                    className="list-group-item d-flex align-items-center justify-content-between px-0 py-2 border-bottom gap-2"
+                    className="list-group-item d-flex align-items-center justify-content-between px-0 py-2 border-bottom gap-2 overflow-hidden"
                     style={{ backgroundColor: "transparent" }}
                   >
-                    <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
+                    <div className="d-flex align-items-center gap-2 gap-sm-3 min-width-0 flex-grow-1">
                       <div 
                         className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                        style={{ width: "36px", height: "36px", backgroundColor: cat.bg, color: cat.color }}
+                        style={{ width: "34px", height: "34px", backgroundColor: cat.bg, color: cat.color }}
                       >
-                        <i className={`bi ${cat.icon}`}></i>
+                        <i className={`bi ${cat.icon}`} aria-hidden="true"></i>
                       </div>
-                      <div className="min-w-0 flex-grow-1">
+                      <div className="min-width-0 flex-grow-1">
                         <div className="fw-semibold text-dark small text-truncate">{h.descripcion || cat.nombre}</div>
-                        <div className="d-flex align-items-center gap-1 gap-sm-2 flex-wrap">
+                        <div className="d-flex align-items-center gap-1 gap-sm-2 flex-wrap mt-1">
                           <span 
-                            className="badge px-2 py-0 rounded-pill small text-truncate"
-                            style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}`, fontSize: "0.68rem", maxWidth: "120px" }}
+                            className="badge px-2 rounded-pill small text-truncate"
+                            style={{
+                              backgroundColor: cat.bg,
+                              color: cat.color,
+                              border: `1px solid ${cat.border}`,
+                              fontSize: "0.68rem",
+                              lineHeight: 1.25,
+                              paddingTop: "0.18rem",
+                              paddingBottom: "0.18rem",
+                              maxWidth: "100%"
+                            }}
                           >
                             {cat.nombre}
                           </span>
@@ -715,7 +724,7 @@ export default function Ahorro() {
                               style={{ backgroundColor: "rgba(13, 110, 253, 0.1)", color: "#0d6efd", fontSize: "0.65rem" }}
                               title={esExtraccion ? "Transferido hacia tu Saldo Disponible" : "Descontado de tu Saldo Disponible"}
                             >
-                              <i className="bi bi-arrow-left-right me-1"></i>
+                              <i className="bi bi-arrow-left-right me-1" aria-hidden="true"></i>
                               {esExtraccion ? "Hacia saldo" : "Desde saldo"}
                             </span>
                           )}
@@ -726,8 +735,11 @@ export default function Ahorro() {
                       </div>
                     </div>
 
-                    <div className="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0 ms-auto text-end">
-                      <div className={`fw-bold small tabular-nums ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""} text-nowrap`} style={{ fontSize: "0.92rem" }}>
+                    <div className="d-flex align-items-center gap-1 gap-sm-3 flex-shrink-0 ms-1 ms-sm-auto text-end">
+                      <div
+                        className={`fw-bold small tabular-nums ${esExtraccion ? "text-danger" : "text-warning"} ${isPrivate ? "privacy-masked" : ""} text-nowrap`}
+                        style={{ fontSize: "clamp(0.8rem, 3.3vw, 0.92rem)" }}
+                      >
                         {maskAmount(`${esExtraccion ? "-" : "+"}${formatoMoneda(h.monto, moneda)}`)}
                       </div>
                       <button
@@ -738,7 +750,7 @@ export default function Ahorro() {
                         title="Editar movimiento de ahorro"
                         aria-label={`Editar ahorro ${h.descripcion || h.categoria || 'Ahorro'} por ${formatoMoneda(h.monto, moneda)}`}
                       >
-                        <i className="bi bi-pencil" style={{ fontSize: "0.8rem" }}></i>
+                        <i className="bi bi-pencil" style={{ fontSize: "0.8rem" }} aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>

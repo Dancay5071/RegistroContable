@@ -2446,7 +2446,8 @@ html, body, .app-wrapper {
   font-variant-numeric: tabular-nums;
 }
 
-.min-width-0 {
+.min-width-0,
+.min-w-0 {
   min-width: 0;
 }
 
