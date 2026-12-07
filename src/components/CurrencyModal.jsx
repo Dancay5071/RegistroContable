@@ -3,7 +3,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useDolar } from "../hooks/useDolar";
 import { useToast } from "../context/ToastContext";
 import { useFocusTrap } from "../hooks/useFocusTrap";
-import { formatoMoneda, formatoNumber } from "../utils/formatters";
+import { formatoMoneda } from "../utils/formatters";
 import CurrencyFlag from "./CurrencyFlag";
 
 export default function CurrencyModal() {
@@ -22,7 +22,7 @@ export default function CurrencyModal() {
     MONEDAS_GLOBAL
   } = useCurrency();
 
-  const { rates, ratesLatam, getRate, refresh: refreshDolar, loading: loadingDolar } = useDolar();
+  const { getRate, refresh: refreshDolar, loading: loadingDolar } = useDolar();
   const { showToast } = useToast();
   const modalRef = useFocusTrap(isCurrencyModalOpen);
 

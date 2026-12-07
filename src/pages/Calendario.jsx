@@ -8,7 +8,6 @@ import { getDemoGastos, getDemoIngresos } from "../services/demoData";
 import { getGastosUser, getIngresosUser } from "../services/dbService";
 import {
   MESES,
-  DIAS_SEMANA,
   formatoMoneda,
   getDiasEnMes,
   getPrimerDiaSemana,

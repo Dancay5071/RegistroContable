@@ -2,7 +2,6 @@ import { MESES, roundCurrency } from "../utils/formatters";
 import { clampNonNegative, computeLedgerFromTransactions } from "../utils/ledger";
 
 const STORAGE_KEY = "fintrack_demo_data_v2";
-const LEGACY_STORAGE_KEY = "fintrack_demo_data_v1";
 
 function generarDatosIniciales() {
   const currentYear = new Date().getFullYear();

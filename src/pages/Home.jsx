@@ -23,7 +23,7 @@ export default function Home() {
   const { montoActual, totalAhorros } = useBalance();
   const { isPrivate, togglePrivacy, maskAmount } = usePrivacy();
   const { openQuickModal, movementCounter } = useQuickMovement();
-  const { vencimientos, vencidos, porVencer, totalPendiente, totalVencido, openVencimientosModal } = useVencimientos();
+  const { vencimientos, vencidos, totalPendiente, totalVencido, openVencimientosModal } = useVencimientos();
   const { openPowerBiExport } = usePowerBiExport();
   const { subscription, openSubscriptionModal } = useSubscription();
   const { requestConfirmation } = useSecurity();

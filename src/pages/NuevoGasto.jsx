@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { useSubscription } from "../context/SubscriptionContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useDolar } from "../hooks/useDolar";
 import { convertCurrency } from "../services/dolarService";
@@ -19,7 +17,6 @@ import SponsorBanner from "../components/SponsorBanner";
 export default function NuevoGasto() {
   const { user, isDemo } = useAuth();
   const { showToast } = useToast();
-  const { subscription, openSubscriptionModal } = useSubscription();
   const { monedaPrincipal } = useCurrency();
   const { rates, ratesLatam } = useDolar();
   const monedaCuenta = monedaPrincipal || "ARS";

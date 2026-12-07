@@ -49,7 +49,7 @@ export function sanitizeWhatsappNumber(raw) {
   return raw.replace(/[^0-9]/g, "");
 }
 
-export function getDefaultBillingConfig() {
+function getDefaultBillingConfig() {
   return {
     monthlyLink: isValidPaymentUrl(getEnvVar("VITE_MP_LINK_MONTHLY")) ? getEnvVar("VITE_MP_LINK_MONTHLY") : "",
     annualLink: isValidPaymentUrl(getEnvVar("VITE_MP_LINK_ANNUAL")) ? getEnvVar("VITE_MP_LINK_ANNUAL") : "",
@@ -58,7 +58,7 @@ export function getDefaultBillingConfig() {
   };
 }
 
-export function mergeBillingConfig(overrides = null) {
+function mergeBillingConfig(overrides = null) {
   const defaults = getDefaultBillingConfig();
   if (!overrides || typeof overrides !== "object") return defaults;
   return {

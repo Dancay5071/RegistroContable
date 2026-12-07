@@ -21,7 +21,7 @@ export default function Navbar() {
   const { openCustomizeModal } = useTheme();
   const { isPrivate, togglePrivacy } = usePrivacy();
   const { lockScreen, openAuditModal } = useSecurity();
-  const { blue, oficial, mep, getRate, refresh: refreshDolar } = useDolar();
+  const { blue, oficial, mep, getRate } = useDolar();
   const { vencidos, porVencer, openVencimientosModal } = useVencimientos();
   const { openPowerBiExport } = usePowerBiExport();
   const { subscription, openSubscriptionModal } = useSubscription();

@@ -7,7 +7,7 @@ const SecurityContext = createContext(null);
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 
 export function SecurityProvider({ children }) {
-  const { user, isDemo, logout } = useAuth();
+  const { user, isDemo } = useAuth();
   const [isLocked, setIsLocked] = useState(() => {
     try {
       return sessionStorage.getItem("fintrack_screen_locked") === "true";

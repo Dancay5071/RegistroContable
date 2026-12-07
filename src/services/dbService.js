@@ -1022,11 +1022,11 @@ export async function getAllUserTransacciones(userId) {
   }
 }
 
-export const ADMIN_EMAILS = [
+const ADMIN_EMAILS = [
   "daniela.cabrera5071@gmail.com"
 ];
 
-export const ADMIN_UIDS = [
+const ADMIN_UIDS = [
   "ONUJ8S3ouofXHd0dhSOjqEsjuSu2",
   "2iGgKLkQYsUuIncCv7ZxXFnax1E2"
 ];

@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { MONEDAS, MONEDAS_LATAM, MONEDAS_GLOBAL, getMonedaInfo, formatoMoneda, formatoNumber } from "../utils/formatters";
+import React, { createContext, useContext, useState } from "react";
+import { MONEDAS, MONEDAS_LATAM, MONEDAS_GLOBAL, getMonedaInfo, formatoMoneda } from "../utils/formatters";
 
 const CurrencyContext = createContext(null);
 
