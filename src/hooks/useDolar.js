@@ -1,38 +1,63 @@
 import { useState, useEffect, useCallback } from "react";
-import { getDolarRates, getRateForCurrency, DEFAULT_RATES_LATAM } from "../services/dolarService";
+import {
+  getDolarRates,
+  getRateForCurrency,
+  getCachedDolarSnapshot,
+  subscribeDolarRates,
+  DEFAULT_RATES_LATAM
+} from "../services/dolarService";
 
 export function useDolar() {
-  const [rates, setRates] = useState(null);
-  const [ratesLatam, setRatesLatam] = useState(DEFAULT_RATES_LATAM);
-  const [loading, setLoading] = useState(true);
-  const [isStale, setIsStale] = useState(false);
-  const [timestamp, setTimestamp] = useState(null);
+  const initialSnapshot = getCachedDolarSnapshot();
+  const [rates, setRates] = useState(() => initialSnapshot?.rates || null);
+  const [ratesLatam, setRatesLatam] = useState(() => initialSnapshot?.ratesLatam || DEFAULT_RATES_LATAM);
+  const [loading, setLoading] = useState(() => !initialSnapshot?.rates);
+  const [isStale, setIsStale] = useState(() => Boolean(initialSnapshot?.isStale));
+  const [timestamp, setTimestamp] = useState(() => initialSnapshot?.timestamp || null);
+
+  const applySnapshot = useCallback((res) => {
+    if (!res) return;
+    if (res.rates) setRates(res.rates);
+    if (res.ratesLatam) setRatesLatam(res.ratesLatam);
+    setIsStale(Boolean(res.isStale));
+    if (res.timestamp) setTimestamp(res.timestamp);
+    setLoading(false);
+  }, []);
 
   const cargarCotizaciones = useCallback(async (force = false) => {
     try {
       const res = await getDolarRates(force);
-      setRates(res.rates);
-      if (res.ratesLatam) {
-        setRatesLatam(res.ratesLatam);
-      }
-      setIsStale(res.isStale);
-      setTimestamp(res.timestamp);
+      applySnapshot(res);
     } catch (err) {
       console.error("Error en useDolar:", err);
-    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applySnapshot]);
 
   useEffect(() => {
+    const unsubscribe = subscribeDolarRates(applySnapshot);
     cargarCotizaciones(false);
 
     const interval = setInterval(() => {
       cargarCotizaciones(false);
-    }, 5 * 60 * 1000);
+    }, 3 * 60 * 1000);
 
-    return () => clearInterval(interval);
-  }, [cargarCotizaciones]);
+    const handleVisibilityOrFocus = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        cargarCotizaciones(false);
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [applySnapshot, cargarCotizaciones]);
 
   const blue = rates?.blue || { compra: 1530, venta: 1550, nombre: "Dólar Blue" };
   const oficial = rates?.oficial || { compra: 1510, venta: 1560, nombre: "Dólar Oficial" };
