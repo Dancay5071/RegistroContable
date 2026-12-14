@@ -674,9 +674,12 @@ export function deleteDemoAhorro(id) {
 
 export function getDemoResumenAnual(anio) {
   const store = getDemoStore();
+  const targetAnio = Number(anio);
   const ingresosMensuales = [];
   const gastosMensuales = [];
   const ahorrosMensuales = [];
+  const ahorrosDesdeSaldoPorMes = [];
+  const extraccionesHaciaSaldoPorMes = [];
   const restosMesAnterior = [];
   const restosTotales = [];
 
@@ -684,33 +687,56 @@ export function getDemoResumenAnual(anio) {
   let totalAnualGastos = 0;
   let totalAnualAhorros = 0;
 
+  const detalles = store.ahorrosDetallados || [];
+
   for (let i = 0; i < MESES.length; i++) {
     const mes = MESES[i];
     const clave = `${mes}_${anio}`;
 
     const ingresosList = store.ingresosPorMes[clave] || [];
-    const sumaIngresos = ingresosList.reduce((acc, x) => acc + (x.monto || 0), 0);
+    const sumaIngresos = roundCurrency(ingresosList.reduce((acc, x) => acc + (x.monto || 0), 0));
     ingresosMensuales.push(sumaIngresos);
-    totalAnualIngresos += sumaIngresos;
+    totalAnualIngresos = roundCurrency(totalAnualIngresos + sumaIngresos);
 
     const gastosList = store.gastosPorMes[clave] || [];
-    const sumaGastos = gastosList.reduce((acc, x) => acc + (x.monto || 0), 0);
+    const sumaGastos = roundCurrency(gastosList.reduce((acc, x) => acc + (x.monto || 0), 0));
     gastosMensuales.push(sumaGastos);
-    totalAnualGastos += sumaGastos;
+    totalAnualGastos = roundCurrency(totalAnualGastos + sumaGastos);
 
-    const totalAhorroMes = store.ahorrosPorMes[clave]?.totalAhorros || 0;
+    const totalAhorroMes = roundCurrency(store.ahorrosPorMes[clave]?.totalAhorros || 0);
     ahorrosMensuales.push(totalAhorroMes);
-    totalAnualAhorros += totalAhorroMes;
+    totalAnualAhorros = roundCurrency(totalAnualAhorros + totalAhorroMes);
 
-    let restoAnterior = 0;
-    if (i === 0) {
-      restoAnterior = 0;
-    } else {
-      restoAnterior = ingresosMensuales[i - 1] - gastosMensuales[i - 1] + restosMesAnterior[i - 1];
-    }
+    let ahoDesdeSaldo = 0;
+    let extHaciaSaldo = 0;
+    detalles.forEach((item) => {
+      if (!item?.afectaSaldo) return;
+      if (Number(item.anio) !== targetAnio || item.mes !== mes) return;
+      const impacto = roundCurrency(
+        item.montoSaldoImpacto !== undefined && item.montoSaldoImpacto !== null ? item.montoSaldoImpacto : (item.monto || 0)
+      );
+      if (impacto <= 0) return;
+      if (item.tipo === "extraccion") {
+        extHaciaSaldo = roundCurrency(extHaciaSaldo + impacto);
+      } else {
+        ahoDesdeSaldo = roundCurrency(ahoDesdeSaldo + impacto);
+      }
+    });
+    ahorrosDesdeSaldoPorMes.push(ahoDesdeSaldo);
+    extraccionesHaciaSaldoPorMes.push(extHaciaSaldo);
+
+    const restoAnterior = i === 0
+      ? 0
+      : roundCurrency(
+          ingresosMensuales[i - 1]
+          - gastosMensuales[i - 1]
+          - ahorrosDesdeSaldoPorMes[i - 1]
+          + extraccionesHaciaSaldoPorMes[i - 1]
+          + restosMesAnterior[i - 1]
+        );
     restosMesAnterior.push(restoAnterior);
 
-    const restoTotal = sumaIngresos - sumaGastos + restoAnterior;
+    const restoTotal = roundCurrency(sumaIngresos - sumaGastos - ahoDesdeSaldo + extHaciaSaldo + restoAnterior);
     restosTotales.push(restoTotal);
   }
 

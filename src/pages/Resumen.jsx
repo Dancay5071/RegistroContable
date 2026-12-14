@@ -223,8 +223,12 @@ export default function Resumen() {
               </tr>
 
               <tr className="row-resumen-resto table-light">
-                <th scope="row" className="text-start text-dark fw-bold">
-                  <i className="bi bi-wallet2 text-success me-1"></i> Resto neto
+                <th
+                  scope="row"
+                  className="text-start text-dark fw-bold"
+                  title="Resto mes anterior + Ingresos disponibles − Gastos − Ahorros descontados del saldo (+ extracciones hacia el saldo)"
+                >
+                  <i className="bi bi-wallet2 text-success me-1" aria-hidden="true"></i> Resto neto
                 </th>
                 {resumenData.restosTotales.map((val, idx) => (
                   <td key={idx} className={`fw-bold ${val >= 0 ? "text-dark" : "text-danger"} ${isPrivate ? "privacy-masked" : ""}`}>

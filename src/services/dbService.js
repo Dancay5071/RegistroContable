@@ -521,7 +521,7 @@ export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = 
   await runTransaction(db, async (transaction) => {
     const [balSnap, resSnap] = await Promise.all([
       transaction.get(balancesRef),
-      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+      (moneda === "ARS" || afectaSaldo) ? transaction.get(resumenRef) : Promise.resolve(null)
     ]);
     const balData = balSnap.exists() ? balSnap.data() : {};
     const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
@@ -555,10 +555,15 @@ export async function addAhorroDirectoUser(userId, { mes, anio, monto, moneda = 
 
     transaction.set(balancesRef, balanceUpdate, { merge: true });
 
+    const resUpdate = {};
     if (moneda === "ARS") {
-      transaction.set(resumenRef, {
-        totalAhorros: clampNonNegative((resData.totalAhorros || 0) + montoNum)
-      }, { merge: true });
+      resUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) + montoNum);
+    }
+    if (afectaSaldo && impactoSaldo > 0) {
+      resUpdate.totalAhorrosDesdeSaldo = clampNonNegative((resData.totalAhorrosDesdeSaldo || 0) + impactoSaldo);
+    }
+    if (Object.keys(resUpdate).length > 0) {
+      transaction.set(resumenRef, resUpdate, { merge: true });
     }
   });
 }
@@ -576,7 +581,7 @@ export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "AR
   await runTransaction(db, async (transaction) => {
     const [balSnap, resSnap] = await Promise.all([
       transaction.get(balancesRef),
-      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+      (moneda === "ARS" || afectaSaldo) ? transaction.get(resumenRef) : Promise.resolve(null)
     ]);
     const balData = balSnap.exists() ? balSnap.data() : {};
     const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
@@ -610,10 +615,15 @@ export async function addExtraccionUser(userId, { mes, anio, monto, moneda = "AR
 
     transaction.set(balancesRef, balanceUpdate, { merge: true });
 
+    const resUpdate = {};
     if (moneda === "ARS") {
-      transaction.set(resumenRef, {
-        totalExtracciones: clampNonNegative((resData.totalExtracciones || 0) + montoNum)
-      }, { merge: true });
+      resUpdate.totalExtracciones = clampNonNegative((resData.totalExtracciones || 0) + montoNum);
+    }
+    if (afectaSaldo && impactoSaldo > 0) {
+      resUpdate.totalExtraccionesHaciaSaldo = clampNonNegative((resData.totalExtraccionesHaciaSaldo || 0) + impactoSaldo);
+    }
+    if (Object.keys(resUpdate).length > 0) {
+      transaction.set(resumenRef, resUpdate, { merge: true });
     }
   });
 }
@@ -674,7 +684,7 @@ export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto
 
     const [balSnap, resSnap] = await Promise.all([
       transaction.get(balancesRef),
-      (oldMoneda === "ARS" || newMoneda === "ARS") ? transaction.get(resumenRef) : Promise.resolve(null)
+      (oldMoneda === "ARS" || newMoneda === "ARS" || afectaSaldo) ? transaction.get(resumenRef) : Promise.resolve(null)
     ]);
     const balData = balSnap.exists() ? balSnap.data() : {};
     const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
@@ -722,7 +732,7 @@ export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto
       transaction.set(balancesRef, balanceUpdate, { merge: true });
     }
 
-    if (oldMoneda === "ARS" || newMoneda === "ARS") {
+    if (oldMoneda === "ARS" || newMoneda === "ARS" || afectaSaldo) {
       const resumenUpdate = {};
       if (oldMoneda === "ARS" && newMoneda === "ARS") {
         const diff = roundCurrency(newMonto - oldMonto);
@@ -742,6 +752,13 @@ export async function updateAhorroUser(userId, id, oldItem, { descripcion, monto
           resumenUpdate.totalExtracciones = clampNonNegative((resData.totalExtracciones || 0) + newMonto);
         } else {
           resumenUpdate.totalAhorros = clampNonNegative((resData.totalAhorros || 0) + newMonto);
+        }
+      }
+      if (afectaSaldo) {
+        const impactoDiff = roundCurrency(newImpacto - oldImpacto);
+        if (impactoDiff !== 0) {
+          const saldoField = esExtraccion ? "totalExtraccionesHaciaSaldo" : "totalAhorrosDesdeSaldo";
+          resumenUpdate[saldoField] = clampNonNegative((resData[saldoField] || 0) + impactoDiff);
         }
       }
       if (Object.keys(resumenUpdate).length > 0) {
@@ -768,7 +785,7 @@ export async function deleteAhorroUser(userId, id, item = {}) {
 
     const [balSnap, resSnap] = await Promise.all([
       transaction.get(balancesRef),
-      moneda === "ARS" ? transaction.get(resumenRef) : Promise.resolve(null)
+      (moneda === "ARS" || stored.afectaSaldo) ? transaction.get(resumenRef) : Promise.resolve(null)
     ]);
     const balData = balSnap.exists() ? balSnap.data() : {};
     const resData = resSnap && resSnap.exists() ? resSnap.data() : {};
@@ -792,11 +809,20 @@ export async function deleteAhorroUser(userId, id, item = {}) {
 
     transaction.set(balancesRef, balanceUpdate, { merge: true });
 
+    const delResUpdate = {};
     if (moneda === "ARS") {
       const resField = esExtraccion ? "totalExtracciones" : "totalAhorros";
-      transaction.set(resumenRef, {
-        [resField]: clampNonNegative((resData[resField] || 0) - monto)
-      }, { merge: true });
+      delResUpdate[resField] = clampNonNegative((resData[resField] || 0) - monto);
+    }
+    if (stored.afectaSaldo) {
+      const impacto = roundCurrency(stored.montoSaldoImpacto !== undefined ? stored.montoSaldoImpacto : monto);
+      if (impacto > 0) {
+        const saldoField = esExtraccion ? "totalExtraccionesHaciaSaldo" : "totalAhorrosDesdeSaldo";
+        delResUpdate[saldoField] = clampNonNegative((resData[saldoField] || 0) - impacto);
+      }
+    }
+    if (Object.keys(delResUpdate).length > 0) {
+      transaction.set(resumenRef, delResUpdate, { merge: true });
     }
   });
 }
@@ -823,9 +849,42 @@ export async function getAhorrosYearUser(userId, anio) {
 }
 
 export async function getResumenAnualUser(userId, anio) {
-  const snaps = await Promise.all(
-    MESES.map((mes) => getDoc(doc(db, "users", userId, "resumenesMensuales", `${mes}_${anio}`)))
+  const targetAnio = Number(anio);
+  const ahorrosQuery = query(
+    collection(db, "users", userId, "transacciones"),
+    where("tipo", "in", ["ahorro", "extraccion"])
   );
+
+  const [snaps, ahorrosSnap] = await Promise.all([
+    Promise.all(
+      MESES.map((mes) => getDoc(doc(db, "users", userId, "resumenesMensuales", `${mes}_${anio}`)))
+    ),
+    getDocs(ahorrosQuery).catch(() => null)
+  ]);
+
+  const ahorrosDesdeSaldoPorMes = new Array(MESES.length).fill(0);
+  const extraccionesHaciaSaldoPorMes = new Array(MESES.length).fill(0);
+
+  if (ahorrosSnap) {
+    ahorrosSnap.forEach((d) => {
+      const tx = d.data();
+      if (!tx?.afectaSaldo) return;
+      const txAnio = tx.anio !== undefined ? Number(tx.anio) : Number(String(tx.claveMesAnio || "").split("_")[1]);
+      if (txAnio !== targetAnio) return;
+      const txMes = tx.mes || String(tx.claveMesAnio || "").split("_")[0];
+      const mesIdx = MESES.indexOf(txMes);
+      if (mesIdx === -1) return;
+      const impacto = roundCurrency(
+        tx.montoSaldoImpacto !== undefined && tx.montoSaldoImpacto !== null ? tx.montoSaldoImpacto : (tx.monto || 0)
+      );
+      if (impacto <= 0) return;
+      if (tx.tipo === "extraccion") {
+        extraccionesHaciaSaldoPorMes[mesIdx] = roundCurrency(extraccionesHaciaSaldoPorMes[mesIdx] + impacto);
+      } else {
+        ahorrosDesdeSaldoPorMes[mesIdx] = roundCurrency(ahorrosDesdeSaldoPorMes[mesIdx] + impacto);
+      }
+    });
+  }
 
   const ingresosMensuales = [];
   const gastosMensuales = [];
@@ -845,6 +904,8 @@ export async function getResumenAnualUser(userId, anio) {
     let gas = 0;
     let aho = 0;
     let ext = 0;
+    let ahoDesdeSaldo = ahorrosDesdeSaldoPorMes[i];
+    let extHaciaSaldo = extraccionesHaciaSaldoPorMes[i];
 
     if (snap.exists()) {
       const data = snap.data();
@@ -852,6 +913,10 @@ export async function getResumenAnualUser(userId, anio) {
       gas = roundCurrency(data.totalGastos || 0);
       aho = roundCurrency(data.totalAhorros || 0);
       ext = roundCurrency(data.totalExtracciones || 0);
+      if (!ahorrosSnap) {
+        ahoDesdeSaldo = roundCurrency(data.totalAhorrosDesdeSaldo || 0);
+        extHaciaSaldo = roundCurrency(data.totalExtraccionesHaciaSaldo || 0);
+      }
     }
 
     ingresosMensuales.push(ing);
@@ -864,12 +929,21 @@ export async function getResumenAnualUser(userId, anio) {
     totalAnualAhorros = roundCurrency(totalAnualAhorros + aho);
     totalAnualExtracciones = roundCurrency(totalAnualExtracciones + ext);
 
+    const prevAhoDesdeSaldo = i === 0 ? 0 : (ahorrosSnap ? ahorrosDesdeSaldoPorMes[i - 1] : roundCurrency(snaps[i - 1]?.data()?.totalAhorrosDesdeSaldo || 0));
+    const prevExtHaciaSaldo = i === 0 ? 0 : (ahorrosSnap ? extraccionesHaciaSaldoPorMes[i - 1] : roundCurrency(snaps[i - 1]?.data()?.totalExtraccionesHaciaSaldo || 0));
+
     const restoAnt = i === 0
       ? 0
-      : roundCurrency(ingresosMensuales[i - 1] - gastosMensuales[i - 1] + restosMesAnterior[i - 1]);
+      : roundCurrency(
+          ingresosMensuales[i - 1]
+          - gastosMensuales[i - 1]
+          - prevAhoDesdeSaldo
+          + prevExtHaciaSaldo
+          + restosMesAnterior[i - 1]
+        );
     restosMesAnterior.push(restoAnt);
 
-    const restoTot = roundCurrency(ing - gas + restoAnt);
+    const restoTot = roundCurrency(ing - gas - ahoDesdeSaldo + extHaciaSaldo + restoAnt);
     restosTotales.push(restoTot);
   }
 
@@ -939,14 +1013,18 @@ export async function reconcileUserLedger(userId) {
       totalIngresos: 0,
       totalGastos: 0,
       totalAhorros: 0,
-      totalExtracciones: 0
+      totalExtracciones: 0,
+      totalAhorrosDesdeSaldo: 0,
+      totalExtraccionesHaciaSaldo: 0
     };
     const curr = existingResumenMap[clave] || {};
     if (
       Math.abs(roundCurrency(curr.totalIngresos || 0) - target.totalIngresos) > 0.009 ||
       Math.abs(roundCurrency(curr.totalGastos || 0) - target.totalGastos) > 0.009 ||
       Math.abs(roundCurrency(curr.totalAhorros || 0) - target.totalAhorros) > 0.009 ||
-      Math.abs(roundCurrency(curr.totalExtracciones || 0) - target.totalExtracciones) > 0.009
+      Math.abs(roundCurrency(curr.totalExtracciones || 0) - target.totalExtracciones) > 0.009 ||
+      Math.abs(roundCurrency(curr.totalAhorrosDesdeSaldo || 0) - target.totalAhorrosDesdeSaldo) > 0.009 ||
+      Math.abs(roundCurrency(curr.totalExtraccionesHaciaSaldo || 0) - target.totalExtraccionesHaciaSaldo) > 0.009
     ) {
       hadSummaryDiscrepancy = true;
     }

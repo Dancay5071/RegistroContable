@@ -15,7 +15,9 @@ export function computeLedgerFromTransactions(transactions = []) {
         totalIngresos: 0,
         totalGastos: 0,
         totalAhorros: 0,
-        totalExtracciones: 0
+        totalExtracciones: 0,
+        totalAhorrosDesdeSaldo: 0,
+        totalExtraccionesHaciaSaldo: 0
       };
     }
     return resumenesPorMes[clave];
@@ -63,6 +65,10 @@ export function computeLedgerFromTransactions(transactions = []) {
         );
         if (impacto > 0) {
           montoActual = roundCurrency(montoActual - impacto);
+          if (clave) {
+            const r = ensureMes(clave);
+            r.totalAhorrosDesdeSaldo = roundCurrency(r.totalAhorrosDesdeSaldo + impacto);
+          }
         }
       }
     } else if (tx.tipo === "extraccion") {
@@ -84,6 +90,10 @@ export function computeLedgerFromTransactions(transactions = []) {
         );
         if (impacto > 0) {
           montoActual = roundCurrency(montoActual + impacto);
+          if (clave) {
+            const r = ensureMes(clave);
+            r.totalExtraccionesHaciaSaldo = roundCurrency(r.totalExtraccionesHaciaSaldo + impacto);
+          }
         }
       }
     }

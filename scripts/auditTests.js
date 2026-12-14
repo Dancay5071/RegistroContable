@@ -82,6 +82,7 @@ import {
 } from "../src/services/dbService.js";
 import { computeLedgerFromTransactions } from "../src/utils/ledger.js";
 import {
+  resetDemoData,
   addDemoIngreso,
   updateDemoIngreso,
   deleteDemoIngreso
@@ -339,6 +340,18 @@ try {
   assert(computedLedger.balances.totalAhorros === 30000, "computeLedgerFromTransactions: suma ahorro de ingreso + ahorro directo ARS");
   assert(computedLedger.balances.totalAhorrosUSD === 80, "computeLedgerFromTransactions: calcula neto de ahorros y extracciones USD");
   assert(computedLedger.resumenesPorMes["Enero_2026"].totalGastos === 15000, "computeLedgerFromTransactions: resumen mensual solo incluye gastos pagados");
+  assert(computedLedger.resumenesPorMes["Enero_2026"].totalAhorrosDesdeSaldo === 10000, "computeLedgerFromTransactions: registra ahorros descontados del Saldo Disponible");
+
+  resetDemoData();
+  const anioActualTest = new Date().getFullYear();
+  const mesActualTest = MESES[new Date().getMonth()];
+  const mesIdxTest = MESES.indexOf(mesActualTest);
+  const resAntesAhorro = getDemoResumenAnual(anioActualTest).restosTotales[mesIdxTest];
+  addDemoAhorro(mesActualTest, anioActualTest, 5000, "ARS", "Emergencia", "Transferencia desde saldo", true, 5000);
+  addDemoAhorro(mesActualTest, anioActualTest, 9000, "ARS", "Inversion", "Fondo externo previo", false, 0);
+  const resDespuesAhorro = getDemoResumenAnual(anioActualTest).restosTotales[mesIdxTest];
+  assert(roundCurrency(resAntesAhorro - resDespuesAhorro) === 5000, "getDemoResumenAnual: Resto neto excluye ahorro descontado del saldo e ignora ahorro externo");
+  resetDemoData();
 
   const balIngAntes = { ...getDemoBalances() };
   const ingCreado = addDemoIngreso("Diciembre", 2026, {
