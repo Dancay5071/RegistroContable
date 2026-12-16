@@ -8,6 +8,7 @@ import { useVencimientos } from "../context/VencimientosContext";
 import { usePowerBiExport } from "../context/PowerBiExportContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { useSecurity } from "../context/SecurityContext";
+import { useCurrency } from "../context/CurrencyContext";
 import { getFechaHoy, formatoMoneda, MESES } from "../utils/formatters";
 import { resetDemoData, getDemoUltimasTransacciones, getDemoGastos, getDemoResumenAnual } from "../services/demoData";
 import { getUltimasTransaccionesUser, getGastosUser, getResumenAnualUser } from "../services/dbService";
@@ -17,6 +18,7 @@ import ExpenseCategoryChart from "../components/charts/ExpenseCategoryChart";
 import MonthlyComparisonChart from "../components/charts/MonthlyComparisonChart";
 import SponsorBanner from "../components/SponsorBanner";
 import FinTrackLogo from "../components/FinTrackLogo";
+import MonthlyClosingAdviceCard from "../components/MonthlyClosingAdviceCard";
 
 export default function Home() {
   const { user, isDemo, openLoginModal, loginAsDemo } = useAuth();
@@ -28,6 +30,7 @@ export default function Home() {
   const { subscription, openSubscriptionModal } = useSubscription();
   const { requestConfirmation } = useSecurity();
   const { showToast } = useToast();
+  const { monedaPrincipal } = useCurrency();
   const [fecha, setFecha] = useState(getFechaHoy(window.innerWidth < 768));
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 992);
@@ -38,8 +41,26 @@ export default function Home() {
   const [loadingRecientes, setLoadingRecientes] = useState(false);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
-  const mesActual = MESES[new Date().getMonth()];
+  const mesIdxActual = new Date().getMonth();
+  const mesActual = MESES[mesIdxActual];
   const anioActual = new Date().getFullYear();
+  const adviceDismissKey = `fintrack_eom_advice_dismissed_${mesActual}_${anioActual}`;
+  const [adviceDismissed, setAdviceDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(`fintrack_eom_advice_dismissed_${MESES[new Date().getMonth()]}_${new Date().getFullYear()}`) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissAdvice = () => {
+    setAdviceDismissed(true);
+    try {
+      localStorage.setItem(adviceDismissKey, "true");
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  };
 
   useEffect(() => {
     const handleResize = () => {
@@ -385,6 +406,23 @@ export default function Home() {
                 </button>
               </div>
             </div>
+          )}
+
+          {!loadingAnalytics && (
+            <MonthlyClosingAdviceCard
+              mesActual={mesActual}
+              anioActual={anioActual}
+              mesIdx={mesIdxActual}
+              gastosMes={gastosMes}
+              resumenAnual={resumenAnual}
+              monedaPrincipal={monedaPrincipal || "ARS"}
+              isPrivate={isPrivate}
+              maskAmount={maskAmount}
+              dismissed={adviceDismissed}
+              onDismiss={handleDismissAdvice}
+              onOpenQuickAhorro={() => openQuickModal("ahorro")}
+              onOpenVencimientos={openVencimientosModal}
+            />
           )}
 
           {!isDesktop && (

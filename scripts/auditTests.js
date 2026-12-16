@@ -81,6 +81,7 @@ import {
   calculateSubscription 
 } from "../src/services/dbService.js";
 import { computeLedgerFromTransactions } from "../src/utils/ledger.js";
+import { getMonthWindowInfo, buildMonthlyClosingAdvice } from "../src/utils/monthlyAdvice.js";
 import {
   resetDemoData,
   addDemoIngreso,
@@ -417,6 +418,53 @@ try {
   await restoreFullBackup(null, true, unlockedCheck.data);
   const restoredBalances = getDemoBalances();
   assert(restoredBalances.montoActual === roundCurrency(unlockedCheck.data.balances.montoActual), "backupService: restaura balances íntegros en modo demo");
+
+  const midMonthInfo = getMonthWindowInfo(new Date(2026, 11, 15));
+  assert(midMonthInfo.isEndOfMonth === false, "monthlyAdvice: mitad de mes no activa ventana de cierre");
+  const eomInfo = getMonthWindowInfo(new Date(2026, 11, 27));
+  assert(eomInfo.isEndOfMonth === true && eomInfo.daysRemaining === 4, "monthlyAdvice: últimos días del mes activan ventana de cierre");
+
+  const adviceHidden = buildMonthlyClosingAdvice({
+    gastosMes: [{ categoria: "Comida", monto: 50000, estadoPago: "pagado" }],
+    resumenAnual: { ingresosMensuales: new Array(12).fill(200000), gastosMensuales: new Array(12).fill(50000) },
+    mesIdx: 11,
+    referenceDate: new Date(2026, 11, 15)
+  });
+  assert(adviceHidden.visible === false, "monthlyAdvice: oculta tarjeta fuera del cierre de fin de mes");
+
+  const adviceConcentracion = buildMonthlyClosingAdvice({
+    gastosMes: [
+      { categoria: "Comida", monto: 60000, estadoPago: "pagado" },
+      { categoria: "Supermercado", monto: 40000, estadoPago: "pagado" }
+    ],
+    resumenAnual: { ingresosMensuales: new Array(12).fill(200000), gastosMensuales: new Array(12).fill(100000) },
+    mesIdx: 11,
+    referenceDate: new Date(2026, 11, 28)
+  });
+  assert(
+    adviceConcentracion.visible === true && adviceConcentracion.messageType === "concentracion" && adviceConcentracion.topCategoria?.id === "Comida",
+    "monthlyAdvice: detecta concentración dominante de categoría y sugiere recorte"
+  );
+
+  const adviceDeficit = buildMonthlyClosingAdvice({
+    gastosMes: [{ categoria: "Compras", monto: 120000, estadoPago: "pagado" }],
+    resumenAnual: { ingresosMensuales: new Array(12).fill(100000), gastosMensuales: new Array(12).fill(120000) },
+    mesIdx: 11,
+    referenceDate: new Date(2026, 11, 30)
+  });
+  assert(adviceDeficit.visible === true && adviceDeficit.variant === "danger" && adviceDeficit.messageType === "deficit", "monthlyAdvice: detecta déficit cuando gastos superan ingresos");
+
+  const adviceSuperavit = buildMonthlyClosingAdvice({
+    gastosMes: [
+      { categoria: "Supermercado", monto: 20000, estadoPago: "pagado" },
+      { categoria: "Servicios", monto: 20000, estadoPago: "pagado" },
+      { categoria: "Transporte", monto: 20000, estadoPago: "pagado" }
+    ],
+    resumenAnual: { ingresosMensuales: new Array(12).fill(200000), gastosMensuales: new Array(12).fill(60000) },
+    mesIdx: 11,
+    referenceDate: new Date(2026, 11, 29)
+  });
+  assert(adviceSuperavit.visible === true && adviceSuperavit.variant === "success" && adviceSuperavit.actionType === "ahorro", "monthlyAdvice: recomienda ahorrar el excedente en cierre saludable");
 
   console.log(`\n========================================`);
   console.log(`TOTAL TESTS: ${passed + failed}`);
