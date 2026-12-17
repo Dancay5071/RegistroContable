@@ -47,10 +47,13 @@ export default function Resumen() {
 
   return (
     <div className="fade-in d-flex flex-column align-items-center flex-grow-1 p-2 p-sm-3">
-      <div className="principal d-flex flex-wrap align-items-center justify-content-center gap-2 gap-sm-3 p-3 rounded-4 shadow-sm border mb-4 w-100" style={{ maxWidth: "1280px" }}>
+      <div className="principal d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3 p-3 rounded-4 shadow-sm border mb-4 w-100" style={{ maxWidth: "1280px" }}>
         <div className="d-flex align-items-center gap-2">
-          <i className="bi bi-calendar4 text-primary"></i>
-          <span className="fw-semibold text-dark">Año:</span>
+          <i className="bi bi-calendar4-range text-primary" aria-hidden="true"></i>
+          <h1 className="h6 fw-bold text-dark mb-0">Resumen Anual</h1>
+        </div>
+        <div className="d-flex align-items-center gap-2">
+          <label htmlFor="anioSelect" className="fw-semibold text-dark mb-0">Año:</label>
           <select 
             className="form-select form-select-sm select-year" 
             id="anioSelect"
@@ -62,24 +65,6 @@ export default function Resumen() {
             ))}
           </select>
         </div>
-        <button 
-          className="btn btn-primary btn-sm px-4 fw-semibold shadow-sm" 
-          type="button" 
-          onClick={consultarResumenAnual}
-          disabled={loading}
-        >
-          <i className="bi bi-bar-chart-line me-1"></i>
-          {loading ? "Calculando..." : "Consultar Resumen"}
-        </button>
-        <button
-          type="button"
-          className="btn btn-accent-pro btn-sm px-3 fw-semibold shadow-sm d-flex align-items-center gap-1"
-          onClick={openPowerBiExport}
-          title="Exportar dataset y fórmulas DAX para Microsoft Power BI y Excel"
-        >
-          <i className="bi bi-file-earmark-bar-graph-fill text-warning"></i>
-          <span>Power BI Pro</span>
-        </button>
       </div>
 
       {loading && <Loader message="Procesando resumen anual..." />}
@@ -88,7 +73,7 @@ export default function Resumen() {
         <div className="principal text-center text-muted p-5 rounded-4 border shadow-sm" style={{ maxWidth: "600px" }}>
           <i className="bi bi-table fs-1 text-secondary opacity-50 mb-3 d-block"></i>
           <h5 className="text-dark fw-bold">Matriz financiera anual</h5>
-          <p className="small mb-3">Selecciona el año que deseas auditar y haz clic en <strong>Consultar Resumen</strong> para ver la tabla comparativa de 12 meses.</p>
+          <p className="small mb-3">Selecciona el año que deseas auditar para ver automáticamente la tabla comparativa de 12 meses.</p>
           <div className="pt-3 border-top d-flex justify-content-center">
             <button
               type="button"

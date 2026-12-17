@@ -277,15 +277,6 @@ export default function ConsultarGasto() {
             <i className="bi bi-funnel text-primary"></i> Filtrar Gastos
           </p>
           <MonthYearSelect mes={mes} setMes={setMes} anio={anio} setAnio={setAnio} />
-          <button 
-            className="btn btn-primary w-100 py-2 fw-semibold shadow-sm" 
-            type="button" 
-            onClick={consultarGasto}
-            disabled={loading}
-          >
-            <i className="bi bi-search me-1"></i>
-            {loading ? "Consultando..." : "Consultar"}
-          </button>
         </div>
 
         <div className="consulta p-4 rounded-4 shadow-sm border">

@@ -224,14 +224,6 @@ export default function Home() {
               <p className="text-muted small mb-0 d-none d-md-block">Resumen de tus saldos y actividad mensual</p>
             </div>
             <div className="d-flex align-items-center gap-2 flex-shrink-0">
-              <Link 
-                to="/calendario" 
-                className="btn btn-sm btn-primary rounded-pill px-3 shadow-sm d-none d-md-flex align-items-center gap-1 fw-semibold"
-                title="Abrir vista de calendario financiero"
-              >
-                <i className="bi bi-calendar3"></i>
-                <span>Calendario</span>
-              </Link>
               <div 
                 className="badge shadow-sm border px-2 px-md-3 py-2 fw-medium rounded-pill d-flex align-items-center gap-1" 
                 style={{ backgroundColor: "var(--bg-card)", color: "var(--text-main)", borderColor: "var(--border-subtle)" }}
